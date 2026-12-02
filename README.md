@@ -1,6 +1,6 @@
 # DevBoard
 
-Clon de Jira orientado a portafolio profesional. Un tablero Kanban oscuro inspirado en Linear/Vercel, con gestión de proyectos, backlog, sprints, tareas con Markdown y comentarios, construido con un stack moderno y tipado estricto de extremo a extremo.
+Un tablero Kanban oscuro inspirado en Linear/Vercel, con gestión de proyectos, backlog, sprints, tareas con Markdown y comentarios, construido con un stack moderno y tipado estricto de extremo a extremo.
 
 > Estado: en desarrollo. Repositorio en fase de configuración inicial.
 
