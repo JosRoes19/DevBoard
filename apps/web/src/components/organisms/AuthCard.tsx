@@ -1,18 +1,14 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
 import { FormField } from '@/components/molecules/FormField';
 import { PasswordInput } from '@/components/molecules/PasswordInput';
 import { SegmentedTabs, type SegmentedTabOption } from '@/components/molecules/SegmentedTabs';
-import { loginSchema, registerSchema } from '@/lib/schemas/auth.schema';
+import { useTranslation } from '@/hooks/useTranslation';
+import { createLoginSchema, createRegisterSchema } from '@/lib/schemas/auth.schema';
 
 export type AuthMode = 'login' | 'register';
-
-const AUTH_TABS: ReadonlyArray<SegmentedTabOption<AuthMode>> = [
-  { value: 'login', label: 'Iniciar sesión' },
-  { value: 'register', label: 'Registrarse' },
-];
 
 interface FieldErrors {
   name?: string;
@@ -40,6 +36,8 @@ export function AuthCard({
   serverError = null,
   onClearServerError,
 }: AuthCardProps) {
+  const { t } = useTranslation();
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -47,6 +45,14 @@ export function AuthCard({
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   const isLogin = mode === 'login';
+
+  const authTabs: ReadonlyArray<SegmentedTabOption<AuthMode>> = useMemo(
+    () => [
+      { value: 'login', label: t.auth.loginTab },
+      { value: 'register', label: t.auth.registerTab },
+    ],
+    [t],
+  );
 
   const handleTabChange = (nextMode: AuthMode) => {
     setFieldErrors({});
@@ -59,7 +65,7 @@ export function AuthCard({
     onClearServerError?.();
 
     if (isLogin) {
-      const parsed = loginSchema.safeParse({ email, password });
+      const parsed = createLoginSchema(t).safeParse({ email, password });
       if (!parsed.success) {
         const errors: FieldErrors = {};
         for (const issue of parsed.error.issues) {
@@ -76,7 +82,7 @@ export function AuthCard({
       return;
     }
 
-    const parsed = registerSchema.safeParse({
+    const parsed = createRegisterSchema(t).safeParse({
       name,
       email,
       password,
@@ -109,26 +115,25 @@ export function AuthCard({
 
   return (
     <section
-      aria-label={isLogin ? 'Iniciar sesión' : 'Registrarse'}
-      className="flex w-full max-w-[420px] flex-col gap-[18px] rounded-[14px] border border-[#334155] bg-[#1e293b] p-[28px]"
+      aria-label={isLogin ? t.auth.loginTab : t.auth.registerTab}
+      className="flex w-full flex-col gap-[24px]"
     >
-      <SegmentedTabs
-        options={AUTH_TABS}
-        value={mode}
-        onChange={handleTabChange}
-        ariaLabel="Modo de autenticación"
-      />
-
-      <header className="flex flex-col gap-[6px]">
-        <h1 className="text-[18px] font-bold leading-tight text-[#f8fafc]">
-          {isLogin ? 'Bienvenido de vuelta' : 'Crea tu cuenta'}
+      <header className="flex flex-col gap-[8px]">
+        <h1 className="text-[26px] font-bold leading-tight tracking-tight text-[#f8fafc]">
+          {t.auth.headline}
         </h1>
-        <p className="text-[12px] leading-normal text-[#94a3b8]">
-          {isLogin
-            ? 'Ingresa tus credenciales para acceder a tus tableros.'
-            : 'Regístrate para gestionar tus proyectos, backlog y sprints.'}
+        <p className="text-[13px] leading-normal text-[#94a3b8]">
+          {isLogin ? t.auth.loginSubtitle : t.auth.registerSubtitle}
         </p>
       </header>
+
+      <SegmentedTabs
+        options={authTabs}
+        value={mode}
+        onChange={handleTabChange}
+        variant="underline"
+        ariaLabel={t.auth.modeAria}
+      />
 
       {serverError && (
         <div
@@ -140,15 +145,15 @@ export function AuthCard({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-[18px]">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-[16px]">
         {!isLogin && (
-          <FormField id="auth-name" label="Nombre completo" error={fieldErrors.name}>
+          <FormField id="auth-name" label={t.auth.fullNameLabel} error={fieldErrors.name}>
             <Input
               id="auth-name"
               name="name"
               type="text"
               autoComplete="name"
-              placeholder="José Rodríguez"
+              placeholder={t.auth.fullNamePlaceholder}
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
@@ -159,13 +164,13 @@ export function AuthCard({
           </FormField>
         )}
 
-        <FormField id="auth-email" label="Correo electrónico" error={fieldErrors.email}>
+        <FormField id="auth-email" label={t.auth.emailLabel} error={fieldErrors.email}>
           <Input
             id="auth-email"
             name="email"
             type="email"
             autoComplete="email"
-            placeholder="jose.rodriguez@devboard.io"
+            placeholder={t.auth.emailPlaceholder}
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
@@ -175,7 +180,21 @@ export function AuthCard({
           />
         </FormField>
 
-        <FormField id="auth-password" label="Contraseña" error={fieldErrors.password}>
+        <FormField
+          id="auth-password"
+          label={t.auth.passwordLabel}
+          labelRight={
+            isLogin ? (
+              <button
+                type="button"
+                className="text-[11px] font-medium text-[#6366f1] transition-colors hover:text-[#818cf8] cursor-pointer"
+              >
+                {t.auth.forgotPassword}
+              </button>
+            ) : undefined
+          }
+          error={fieldErrors.password}
+        >
           <PasswordInput
             id="auth-password"
             name="password"
@@ -195,7 +214,7 @@ export function AuthCard({
         {!isLogin && (
           <FormField
             id="auth-confirm-password"
-            label="Confirmar contraseña"
+            label={t.auth.confirmPasswordLabel}
             error={fieldErrors.confirmPassword}
           >
             <PasswordInput
@@ -215,14 +234,25 @@ export function AuthCard({
           </FormField>
         )}
 
-        <Button type="submit" fullWidth isLoading={isLoading}>
-          {isLogin ? 'Entrar a DevBoard' : 'Crear cuenta'}
+        <Button type="submit" fullWidth isLoading={isLoading} className="mt-[4px] py-[12px]">
+          {isLogin ? t.auth.submitLogin : t.auth.submitRegister}
         </Button>
       </form>
 
-      <p className="text-[11px] text-[#64748b]">
-        JWT + bcrypt · Sesión segura de 7 días
-      </p>
+      <div className="flex w-full gap-[12px]">
+        <button
+          type="button"
+          className="flex flex-1 items-center justify-center rounded-[8px] border border-white/[0.08] bg-[#1e293b]/[0.35] py-[10px] text-[12px] font-medium text-[#f8fafc] transition-colors hover:bg-[#1e293b]/[0.6] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366f1]"
+        >
+          {t.auth.continueGithub}
+        </button>
+        <button
+          type="button"
+          className="flex flex-1 items-center justify-center rounded-[8px] border border-white/[0.08] bg-[#1e293b]/[0.35] py-[10px] text-[12px] font-medium text-[#f8fafc] transition-colors hover:bg-[#1e293b]/[0.6] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366f1]"
+        >
+          {t.auth.continueGoogle}
+        </button>
+      </div>
     </section>
   );
 }

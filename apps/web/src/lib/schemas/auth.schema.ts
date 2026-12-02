@@ -1,42 +1,47 @@
 import { z } from 'zod';
+import type { TranslationDictionary } from '@/i18n/types';
 
-export const loginSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, 'El correo electrónico es obligatorio')
-    .email('Ingresa un correo electrónico válido'),
-  password: z
-    .string()
-    .min(1, 'La contraseña es obligatoria')
-    .min(8, 'La contraseña debe tener al menos 8 caracteres'),
-});
-
-export const registerSchema = z
-  .object({
-    name: z
-      .string()
-      .trim()
-      .min(1, 'El nombre completo es obligatorio')
-      .min(2, 'El nombre debe tener al menos 2 caracteres')
-      .max(80, 'El nombre no puede superar los 80 caracteres'),
+export function createLoginSchema(t: TranslationDictionary) {
+  return z.object({
     email: z
       .string()
       .trim()
-      .min(1, 'El correo electrónico es obligatorio')
-      .email('Ingresa un correo electrónico válido'),
+      .min(1, t.auth.validation.emailRequired)
+      .email(t.auth.validation.emailInvalid),
     password: z
       .string()
-      .min(1, 'La contraseña es obligatoria')
-      .min(8, 'La contraseña debe tener al menos 8 caracteres'),
-    confirmPassword: z
-      .string()
-      .min(1, 'Confirma tu contraseña'),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: 'Las contraseñas no coinciden',
-    path: ['confirmPassword'],
+      .min(1, t.auth.validation.passwordRequired)
+      .min(8, t.auth.validation.passwordMin),
   });
+}
 
-export type LoginFormValues = z.infer<typeof loginSchema>;
-export type RegisterFormValues = z.infer<typeof registerSchema>;
+export function createRegisterSchema(t: TranslationDictionary) {
+  return z
+    .object({
+      name: z
+        .string()
+        .trim()
+        .min(1, t.auth.validation.nameRequired)
+        .min(2, t.auth.validation.nameMin)
+        .max(80, t.auth.validation.nameMax),
+      email: z
+        .string()
+        .trim()
+        .min(1, t.auth.validation.emailRequired)
+        .email(t.auth.validation.emailInvalid),
+      password: z
+        .string()
+        .min(1, t.auth.validation.passwordRequired)
+        .min(8, t.auth.validation.passwordMin),
+      confirmPassword: z
+        .string()
+        .min(1, t.auth.validation.confirmPasswordRequired),
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+      message: t.auth.validation.passwordsMismatch,
+      path: ['confirmPassword'],
+    });
+}
+
+export type LoginFormValues = z.infer<ReturnType<typeof createLoginSchema>>;
+export type RegisterFormValues = z.infer<ReturnType<typeof createRegisterSchema>>;

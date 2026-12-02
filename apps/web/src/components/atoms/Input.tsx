@@ -13,8 +13,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   return (
     <div
       className={cn(
-        'flex w-full items-center gap-[8px] rounded-[8px] border bg-[#0f172a] px-[12px] py-[10px] transition-colors focus-within:border-[#6366f1]',
-        hasError ? 'border-[#ef4444]' : 'border-[#334155]',
+        'flex w-full items-center gap-[8px] rounded-[8px] border bg-[#1e293b]/[0.45] px-[14px] py-[11px] transition-colors focus-within:border-[#6366f1]',
+        hasError ? 'border-[#ef4444]' : 'border-white/[0.09]',
       )}
     >
       <input

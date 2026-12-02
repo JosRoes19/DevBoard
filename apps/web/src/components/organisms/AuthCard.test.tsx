@@ -29,24 +29,32 @@ function renderAuthCard(
 }
 
 describe('AuthCard', () => {
-  it('renders login view matching Figma structure', () => {
+  it('renders login view matching updated Figma design', () => {
     renderAuthCard('login');
 
+    expect(
+      screen.getByRole('heading', { name: 'Tu flujo de ingeniería, sin fricción.' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Iniciar sesión' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
-    expect(screen.getByRole('heading', { name: 'Bienvenido de vuelta' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Crear cuenta' })).toHaveAttribute(
+      'aria-selected',
+      'false',
+    );
     expect(screen.getByLabelText('Correo electrónico')).toBeInTheDocument();
     expect(screen.getByLabelText('Contraseña')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Entrar a DevBoard' })).toBeInTheDocument();
-    expect(screen.getByText('JWT + bcrypt · Sesión segura de 7 días')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '¿Olvidaste tu clave?' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Continuar\s*→/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continuar con GitHub' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continuar con Google' })).toBeInTheDocument();
   });
 
   it('shows validation errors on empty login submit', () => {
     const { onLogin } = renderAuthCard('login');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Entrar a DevBoard' }));
+    fireEvent.click(screen.getByRole('button', { name: /Continuar\s*→/ }));
 
     expect(screen.getByText('El correo electrónico es obligatorio')).toBeInTheDocument();
     expect(screen.getByText('La contraseña es obligatoria')).toBeInTheDocument();
@@ -57,16 +65,16 @@ describe('AuthCard', () => {
     const { onLogin } = renderAuthCard('login');
 
     fireEvent.change(screen.getByLabelText('Correo electrónico'), {
-      target: { value: 'jose.rodriguez@devboard.io' },
+      target: { value: 'dev@devboard.io' },
     });
     fireEvent.change(screen.getByLabelText('Contraseña'), {
       target: { value: 'supersecret123' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Entrar a DevBoard' }));
+    fireEvent.click(screen.getByRole('button', { name: /Continuar\s*→/ }));
 
     await waitFor(() => {
       expect(onLogin).toHaveBeenCalledWith({
-        email: 'jose.rodriguez@devboard.io',
+        email: 'dev@devboard.io',
         password: 'supersecret123',
       });
     });
@@ -88,11 +96,15 @@ describe('AuthCard', () => {
   it('validates password confirmation and submits register form', async () => {
     const { onRegister } = renderAuthCard('register');
 
+    expect(
+      screen.queryByRole('button', { name: '¿Olvidaste tu clave?' }),
+    ).not.toBeInTheDocument();
+
     fireEvent.change(screen.getByLabelText('Nombre completo'), {
-      target: { value: 'José Rodríguez' },
+      target: { value: 'Dev Board' },
     });
     fireEvent.change(screen.getByLabelText('Correo electrónico'), {
-      target: { value: 'jose@devboard.io' },
+      target: { value: 'dev@devboard.io' },
     });
     fireEvent.change(screen.getByLabelText('Contraseña'), {
       target: { value: 'supersecret123' },
@@ -100,7 +112,7 @@ describe('AuthCard', () => {
     fireEvent.change(screen.getByLabelText('Confirmar contraseña'), {
       target: { value: 'different123' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
+    fireEvent.click(screen.getByRole('button', { name: /Crear cuenta\s*→/ }));
 
     expect(screen.getByText('Las contraseñas no coinciden')).toBeInTheDocument();
     expect(onRegister).not.toHaveBeenCalled();
@@ -108,12 +120,12 @@ describe('AuthCard', () => {
     fireEvent.change(screen.getByLabelText('Confirmar contraseña'), {
       target: { value: 'supersecret123' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
+    fireEvent.click(screen.getByRole('button', { name: /Crear cuenta\s*→/ }));
 
     await waitFor(() => {
       expect(onRegister).toHaveBeenCalledWith({
-        name: 'José Rodríguez',
-        email: 'jose@devboard.io',
+        name: 'Dev Board',
+        email: 'dev@devboard.io',
         password: 'supersecret123',
       });
     });
