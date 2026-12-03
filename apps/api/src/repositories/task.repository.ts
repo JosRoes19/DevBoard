@@ -5,6 +5,9 @@ const taskInclude = {
   assignee: {
     select: { id: true, name: true, email: true, avatarColor: true },
   },
+  group: {
+    select: { id: true, name: true, color: true },
+  },
   sprint: {
     select: { id: true, name: true, status: true },
   },
@@ -69,6 +72,7 @@ export const taskRepository = {
     tags: string[];
     sprintId: string | null;
     assigneeId: string | null;
+    groupId: string | null;
   }) {
     return prisma.$transaction(async (tx) => {
       const updatedProject = await tx.project.update({
@@ -99,6 +103,7 @@ export const taskRepository = {
           projectId: data.projectId,
           sprintId: data.sprintId,
           assigneeId: data.assigneeId,
+          groupId: data.groupId,
         },
         include: taskInclude,
       });
@@ -115,6 +120,7 @@ export const taskRepository = {
       tags?: string[];
       sprintId?: string | null;
       assigneeId?: string | null;
+      groupId?: string | null;
       position?: number;
     },
   ) {

@@ -4,6 +4,7 @@ import { Button } from '@/components/atoms/Button';
 import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/lib/cn';
 import { createTaskSchema, type TaskFormValues } from '@/lib/schemas/task.schema';
+import { useProjectsStore } from '@/store/projects.store';
 import {
   TEAM_ASSIGNEES,
   type TaskItem,
@@ -89,6 +90,13 @@ export function TaskModal({
 }: TaskModalProps) {
   const { t } = useTranslation();
   const isEditing = Boolean(initialTask);
+  const { projects, activeProjectId } = useProjectsStore();
+  const activeProject =
+    projects.find((p) => p.id === activeProjectId) ?? projects[0];
+  const projectMembers = activeProject?.members ?? [];
+  const projectGroups = activeProject?.groups ?? [];
+  const hasRealSession =
+    typeof window !== 'undefined' && Boolean(localStorage.getItem('devboard_token'));
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -96,6 +104,8 @@ export function TaskModal({
   const [priority, setPriority] = useState<TaskPriority>('Alta');
   const [tag, setTag] = useState<TaskTag>('Feature');
   const [assigneeInitials, setAssigneeInitials] = useState('DB');
+  const [assigneeId, setAssigneeId] = useState<string>('');
+  const [groupId, setGroupId] = useState<string>('');
   const [editorTab, setEditorTab] = useState<'write' | 'preview'>('write');
   const [titleError, setTitleError] = useState<string | null>(null);
 
@@ -114,6 +124,8 @@ export function TaskModal({
       setPriority(initialTask.priority);
       setTag(initialTask.tag);
       setAssigneeInitials(initialTask.assignee.initials);
+      setAssigneeId(initialTask.assigneeId ?? '');
+      setGroupId(initialTask.groupId ?? '');
     } else {
       setTitle('');
       setDescription('');
@@ -121,6 +133,8 @@ export function TaskModal({
       setPriority('Alta');
       setTag('Feature');
       setAssigneeInitials('DB');
+      setAssigneeId('');
+      setGroupId('');
     }
     setEditorTab('write');
     setTitleError(null);
@@ -146,6 +160,12 @@ export function TaskModal({
       priority,
       tag,
       assigneeInitials,
+      ...(hasRealSession
+        ? {
+            assigneeId: assigneeId || null,
+            groupId: groupId || null,
+          }
+        : {}),
     });
 
     if (!parsed.success) {
@@ -296,23 +316,71 @@ export function TaskModal({
 
           <label className="flex items-center gap-[4px] rounded-[6px] border border-[#6366f1]/[0.35] bg-[#6366f1]/[0.16] px-[8px] py-[3px] text-[11px] font-semibold text-[#6366f1]">
             <span>{t.taskModal.assigneeLabel}</span>
-            <select
-              aria-label={t.taskModal.assigneeLabel}
-              value={assigneeInitials}
-              onChange={(e) => setAssigneeInitials(e.target.value)}
-              className="bg-transparent focus:outline-none cursor-pointer"
-            >
-              {TEAM_ASSIGNEES.map((member) => (
-                <option
-                  key={member.initials}
-                  value={member.initials}
-                  className="bg-[#1e293b] text-[#f8fafc]"
-                >
-                  {member.initials}
+            {hasRealSession ? (
+              <select
+                aria-label={t.taskModal.assigneeLabel}
+                value={assigneeId}
+                onChange={(e) => setAssigneeId(e.target.value)}
+                className="bg-transparent focus:outline-none cursor-pointer"
+              >
+                <option value="" className="bg-[#1e293b] text-[#f8fafc]">
+                  {t.taskModal.unassignedOption}
                 </option>
-              ))}
-            </select>
+                {projectMembers.map((member) => (
+                  <option
+                    key={member.userId}
+                    value={member.userId}
+                    className="bg-[#1e293b] text-[#f8fafc]"
+                  >
+                    {member.user.name}
+                    {member.customRole ? ` (${member.customRole.name})` : ''}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <select
+                aria-label={t.taskModal.assigneeLabel}
+                value={assigneeInitials}
+                onChange={(e) => setAssigneeInitials(e.target.value)}
+                className="bg-transparent focus:outline-none cursor-pointer"
+              >
+                {TEAM_ASSIGNEES.map((member) => (
+                  <option
+                    key={member.initials}
+                    value={member.initials}
+                    className="bg-[#1e293b] text-[#f8fafc]"
+                  >
+                    {member.initials}
+                  </option>
+                ))}
+              </select>
+            )}
           </label>
+
+          {hasRealSession && (
+            <label className="flex items-center gap-[4px] rounded-[6px] border border-[#f59e0b]/[0.35] bg-[#f59e0b]/[0.16] px-[8px] py-[3px] text-[11px] font-semibold text-[#f59e0b]">
+              <span>{t.taskModal.groupLabel}</span>
+              <select
+                aria-label={t.taskModal.groupLabel}
+                value={groupId}
+                onChange={(e) => setGroupId(e.target.value)}
+                className="bg-transparent focus:outline-none cursor-pointer"
+              >
+                <option value="" className="bg-[#1e293b] text-[#f8fafc]">
+                  {t.taskModal.noGroupOption}
+                </option>
+                {projectGroups.map((group) => (
+                  <option
+                    key={group.id}
+                    value={group.id}
+                    className="bg-[#1e293b] text-[#f8fafc]"
+                  >
+                    {group.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
           <label className="flex items-center gap-[4px] rounded-[6px] border border-[#10b981]/[0.35] bg-[#10b981]/[0.16] px-[8px] py-[3px] text-[11px] font-semibold text-[#10b981]">
             <span>{t.taskModal.tagLabel}</span>

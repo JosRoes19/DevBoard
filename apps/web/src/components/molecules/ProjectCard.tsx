@@ -3,10 +3,35 @@ import { Badge, type BadgeVariant } from '@/components/atoms/Badge';
 import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/lib/cn';
 
+export interface ProjectCustomRoleSummary {
+  id: string;
+  name: string;
+  color: string;
+}
+
+export interface ProjectGroupMemberSummary {
+  id: string;
+  userId: string;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    avatarColor: string;
+  };
+}
+
+export interface ProjectGroupSummary {
+  id: string;
+  name: string;
+  color: string;
+  members: ProjectGroupMemberSummary[];
+}
+
 export interface ProjectMemberSummary {
   id: string;
   userId: string;
   role: 'ADMIN' | 'DEVELOPER';
+  customRole?: ProjectCustomRoleSummary | null;
   user: {
     id: string;
     name: string;
@@ -26,6 +51,8 @@ export interface ProjectSummary {
   ownerInitials: string;
   ownerId?: string;
   members?: ProjectMemberSummary[];
+  customRoles?: ProjectCustomRoleSummary[];
+  groups?: ProjectGroupSummary[];
 }
 
 interface ProjectCardProps {

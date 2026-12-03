@@ -1,5 +1,8 @@
 import { create } from 'zustand';
 import type {
+  ProjectCustomRoleSummary,
+  ProjectGroupMemberSummary,
+  ProjectGroupSummary,
   ProjectMemberSummary,
   ProjectSummary,
 } from '@/components/molecules/ProjectCard';
@@ -36,7 +39,24 @@ interface ProjectsState {
     projectId: string,
     payload: { email: string; role: 'ADMIN' | 'DEVELOPER' },
   ) => Promise<void>;
+  updateProjectMember: (
+    projectId: string,
+    userId: string,
+    payload: { role?: 'ADMIN' | 'DEVELOPER'; customRoleId?: string | null },
+  ) => Promise<void>;
   removeProjectMember: (projectId: string, userId: string) => Promise<void>;
+  createCustomRole: (
+    projectId: string,
+    payload: { name: string; color?: 'indigo' | 'emerald' | 'amber' | 'neutral' },
+  ) => Promise<void>;
+  deleteCustomRole: (projectId: string, roleId: string) => Promise<void>;
+  createGroup: (
+    projectId: string,
+    payload: { name: string; color?: 'indigo' | 'emerald' | 'amber' | 'neutral' },
+  ) => Promise<void>;
+  deleteGroup: (projectId: string, groupId: string) => Promise<void>;
+  addGroupMember: (projectId: string, groupId: string, userId: string) => Promise<void>;
+  removeGroupMember: (projectId: string, groupId: string, userId: string) => Promise<void>;
   setSearchQuery: (query: string) => void;
 }
 
@@ -48,6 +68,8 @@ interface ApiProjectDto {
   accentColor?: string;
   ownerId?: string;
   members?: ProjectMemberSummary[];
+  customRoles?: ProjectCustomRoleSummary[];
+  groups?: ProjectGroupSummary[];
   sprints?: Array<{ name: string; status: string }>;
   _count?: { tasks: number };
 }
@@ -73,6 +95,8 @@ function mapApiProject(dto: ApiProjectDto, idx: number): ProjectSummary {
     ownerInitials: dto.key.slice(0, 2),
     ownerId: dto.ownerId,
     members: dto.members ?? [],
+    customRoles: dto.customRoles ?? [],
+    groups: dto.groups ?? [],
   };
 }
 
@@ -303,6 +327,141 @@ export const useProjectsStore = create<ProjectsState>((set, get) => ({
           ? {
               ...project,
               members: (project.members ?? []).filter((m) => m.userId !== userId),
+            }
+          : project,
+      ),
+    }));
+  },
+
+  updateProjectMember: async (projectId, userId, payload) => {
+    const data = await apiRequest<{ member: ProjectMemberSummary }>(
+      `/projects/${projectId}/members/${userId}`,
+      {
+        method: 'PATCH',
+        body: payload,
+      },
+    );
+    set((state) => ({
+      projects: state.projects.map((project) =>
+        project.id === projectId
+          ? {
+              ...project,
+              members: (project.members ?? []).map((m) =>
+                m.userId === userId ? data.member : m,
+              ),
+            }
+          : project,
+      ),
+    }));
+  },
+
+  createCustomRole: async (projectId, payload) => {
+    const data = await apiRequest<{ role: ProjectCustomRoleSummary }>(
+      `/projects/${projectId}/roles`,
+      {
+        method: 'POST',
+        body: payload,
+      },
+    );
+    set((state) => ({
+      projects: state.projects.map((project) =>
+        project.id === projectId
+          ? { ...project, customRoles: [...(project.customRoles ?? []), data.role] }
+          : project,
+      ),
+    }));
+  },
+
+  deleteCustomRole: async (projectId, roleId) => {
+    await apiRequest(`/projects/${projectId}/roles/${roleId}`, {
+      method: 'DELETE',
+    });
+    set((state) => ({
+      projects: state.projects.map((project) =>
+        project.id === projectId
+          ? {
+              ...project,
+              customRoles: (project.customRoles ?? []).filter((r) => r.id !== roleId),
+              members: (project.members ?? []).map((m) =>
+                m.customRole?.id === roleId ? { ...m, customRole: null } : m,
+              ),
+            }
+          : project,
+      ),
+    }));
+  },
+
+  createGroup: async (projectId, payload) => {
+    const data = await apiRequest<{ group: ProjectGroupSummary }>(
+      `/projects/${projectId}/groups`,
+      {
+        method: 'POST',
+        body: payload,
+      },
+    );
+    set((state) => ({
+      projects: state.projects.map((project) =>
+        project.id === projectId
+          ? { ...project, groups: [...(project.groups ?? []), data.group] }
+          : project,
+      ),
+    }));
+  },
+
+  deleteGroup: async (projectId, groupId) => {
+    await apiRequest(`/projects/${projectId}/groups/${groupId}`, {
+      method: 'DELETE',
+    });
+    set((state) => ({
+      projects: state.projects.map((project) =>
+        project.id === projectId
+          ? {
+              ...project,
+              groups: (project.groups ?? []).filter((g) => g.id !== groupId),
+            }
+          : project,
+      ),
+    }));
+  },
+
+  addGroupMember: async (projectId, groupId, userId) => {
+    const data = await apiRequest<{ member: ProjectGroupMemberSummary }>(
+      `/projects/${projectId}/groups/${groupId}/members`,
+      {
+        method: 'POST',
+        body: { userId },
+      },
+    );
+    set((state) => ({
+      projects: state.projects.map((project) =>
+        project.id === projectId
+          ? {
+              ...project,
+              groups: (project.groups ?? []).map((g) =>
+                g.id === groupId
+                  ? { ...g, members: [...g.members, data.member] }
+                  : g,
+              ),
+            }
+          : project,
+      ),
+    }));
+  },
+
+  removeGroupMember: async (projectId, groupId, userId) => {
+    await apiRequest(`/projects/${projectId}/groups/${groupId}/members/${userId}`, {
+      method: 'DELETE',
+    });
+    set((state) => ({
+      projects: state.projects.map((project) =>
+        project.id === projectId
+          ? {
+              ...project,
+              groups: (project.groups ?? []).map((g) =>
+                g.id === groupId
+                  ? { ...g, members: g.members.filter((m) => m.userId !== userId) }
+                  : g,
+              ),
             }
           : project,
       ),

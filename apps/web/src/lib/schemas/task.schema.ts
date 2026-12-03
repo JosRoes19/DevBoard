@@ -26,6 +26,8 @@ export function createTaskSchema(t: TranslationDictionary) {
       'Reports',
     ]),
     assigneeInitials: z.string().min(1),
+    assigneeId: z.string().nullable().optional(),
+    groupId: z.string().nullable().optional(),
   });
 }
 

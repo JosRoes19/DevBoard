@@ -1,5 +1,10 @@
 import type { ProjectRole } from '../../../../generated/prisma/enums.js';
-import { ConflictError, ForbiddenError, NotFoundError } from '../domain/errors.js';
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from '../domain/errors.js';
 import { authRepository } from '../repositories/auth.repository.js';
 import { projectRepository } from '../repositories/project.repository.js';
 
@@ -111,5 +116,116 @@ export const projectService = {
       throw new NotFoundError('Member not found in project', 'MEMBER_NOT_FOUND');
     }
     await projectRepository.removeMember(projectId, targetUserId);
+  },
+
+  async updateMember(
+    projectId: string,
+    actorId: string,
+    targetUserId: string,
+    input: { role?: ProjectRole; customRoleId?: string | null },
+  ) {
+    const { project } = await requireProjectAdmin(projectId, actorId);
+    const existing = await projectRepository.findMembership(projectId, targetUserId);
+    if (!existing) {
+      throw new NotFoundError('Member not found in project', 'MEMBER_NOT_FOUND');
+    }
+    if (project.ownerId === targetUserId && input.role === 'DEVELOPER') {
+      throw new ForbiddenError('Cannot downgrade the project owner', 'CANNOT_DOWNGRADE_OWNER');
+    }
+    if (input.customRoleId !== undefined && input.customRoleId !== null) {
+      const role = await projectRepository.findCustomRoleById(input.customRoleId);
+      if (!role || role.projectId !== projectId) {
+        throw new BadRequestError('Custom role does not belong to this project', 'INVALID_ROLE');
+      }
+    }
+    return projectRepository.updateMember(projectId, targetUserId, input);
+  },
+
+  async createCustomRole(
+    projectId: string,
+    actorId: string,
+    input: { name: string; color?: string },
+  ) {
+    await requireProjectAdmin(projectId, actorId);
+    const trimmed = input.name.trim();
+    const existing = await projectRepository.findCustomRoleByName(projectId, trimmed);
+    if (existing) {
+      throw new ConflictError(`Role "${trimmed}" already exists in this project`, 'ROLE_TAKEN');
+    }
+    return projectRepository.createCustomRole(projectId, trimmed, input.color ?? 'indigo');
+  },
+
+  async deleteCustomRole(projectId: string, actorId: string, roleId: string) {
+    await requireProjectAdmin(projectId, actorId);
+    const role = await projectRepository.findCustomRoleById(roleId);
+    if (!role || role.projectId !== projectId) {
+      throw new NotFoundError('Custom role not found', 'ROLE_NOT_FOUND');
+    }
+    await projectRepository.deleteCustomRole(roleId);
+  },
+
+  async createGroup(
+    projectId: string,
+    actorId: string,
+    input: { name: string; color?: string },
+  ) {
+    await requireProjectAdmin(projectId, actorId);
+    const trimmed = input.name.trim();
+    const existing = await projectRepository.findGroupByName(projectId, trimmed);
+    if (existing) {
+      throw new ConflictError(`Group "${trimmed}" already exists in this project`, 'GROUP_TAKEN');
+    }
+    return projectRepository.createGroup(projectId, trimmed, input.color ?? 'indigo');
+  },
+
+  async deleteGroup(projectId: string, actorId: string, groupId: string) {
+    await requireProjectAdmin(projectId, actorId);
+    const group = await projectRepository.findGroupById(groupId);
+    if (!group || group.projectId !== projectId) {
+      throw new NotFoundError('Group not found', 'GROUP_NOT_FOUND');
+    }
+    await projectRepository.deleteGroup(groupId);
+  },
+
+  async addGroupMember(
+    projectId: string,
+    actorId: string,
+    groupId: string,
+    userId: string,
+  ) {
+    const { project } = await requireProjectAdmin(projectId, actorId);
+    const group = await projectRepository.findGroupById(groupId);
+    if (!group || group.projectId !== projectId) {
+      throw new NotFoundError('Group not found', 'GROUP_NOT_FOUND');
+    }
+    if (project.ownerId !== userId) {
+      const membership = await projectRepository.findMembership(projectId, userId);
+      if (!membership) {
+        throw new BadRequestError('User must be a member of this project', 'NOT_PROJECT_MEMBER');
+      }
+    }
+    const existing = await projectRepository.findGroupMember(groupId, userId);
+    if (existing) {
+      throw new ConflictError('User is already in this group', 'ALREADY_IN_GROUP');
+    }
+    return projectRepository.addGroupMember(groupId, userId);
+  },
+
+  async removeGroupMember(
+    projectId: string,
+    actorId: string,
+    groupId: string,
+    userId: string,
+  ) {
+    await requireProjectAdmin(projectId, actorId);
+    const group = await projectRepository.findGroupById(groupId);
+    if (!group || group.projectId !== projectId) {
+      throw new NotFoundError('Group not found', 'GROUP_NOT_FOUND');
+    }
+    const existing = await projectRepository.findGroupMember(groupId, userId);
+    if (!existing) {
+      throw new NotFoundError('Member not found in group', 'GROUP_MEMBER_NOT_FOUND');
+    }
+    await projectRepository.removeGroupMember(groupId, userId);
   },
 };

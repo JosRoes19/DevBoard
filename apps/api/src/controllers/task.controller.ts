@@ -21,6 +21,7 @@ const createTaskSchema = z.object({
   tags: z.array(z.string().trim().min(1).max(24)).max(8).optional(),
   sprintId: z.string().nullable().optional(),
   assigneeId: z.string().nullable().optional(),
+  groupId: z.string().nullable().optional(),
 });
 
 const updateTaskSchema = createTaskSchema.partial();

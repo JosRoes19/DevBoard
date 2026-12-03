@@ -11,5 +11,12 @@ export async function projectRoutes(app: FastifyInstance): Promise<void> {
   app.patch('/:projectId', projectController.update);
   app.delete('/:projectId', projectController.remove);
   app.post('/:projectId/members', projectController.addMember);
+  app.patch('/:projectId/members/:userId', projectController.updateMember);
   app.delete('/:projectId/members/:userId', projectController.removeMember);
+  app.post('/:projectId/roles', projectController.createCustomRole);
+  app.delete('/:projectId/roles/:roleId', projectController.deleteCustomRole);
+  app.post('/:projectId/groups', projectController.createGroup);
+  app.delete('/:projectId/groups/:groupId', projectController.deleteGroup);
+  app.post('/:projectId/groups/:groupId/members', projectController.addGroupMember);
+  app.delete('/:projectId/groups/:groupId/members/:userId', projectController.removeGroupMember);
 }
