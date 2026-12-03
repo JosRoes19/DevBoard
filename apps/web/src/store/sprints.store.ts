@@ -15,6 +15,8 @@ export interface SprintItem {
 export interface CreateSprintPayload {
   name: string;
   dateRange: string;
+  startDate?: string;
+  endDate?: string;
   totalPoints: number;
 }
 
@@ -114,7 +116,15 @@ export const useSprintsStore = create<SprintsState>((set, get) => ({
     if (localStorage.getItem('devboard_token') && projectId) {
       void apiRequest<{ sprint: ApiSprintDto }>(`/projects/${projectId}/sprints`, {
         method: 'POST',
-        body: { name: payload.name },
+        body: {
+          name: payload.name,
+          ...(payload.startDate
+            ? { startDate: new Date(`${payload.startDate}T00:00:00.000Z`).toISOString() }
+            : {}),
+          ...(payload.endDate
+            ? { endDate: new Date(`${payload.endDate}T23:59:59.000Z`).toISOString() }
+            : {}),
+        },
       }).then(({ sprint }) => {
         set((state) => ({
           sprints: state.sprints.map((s) => (s.id === tempId ? mapApiSprint(sprint) : s)),

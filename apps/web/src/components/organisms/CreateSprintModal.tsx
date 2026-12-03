@@ -4,20 +4,19 @@ import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
 import { FormField } from '@/components/molecules/FormField';
 import { useTranslation } from '@/hooks/useTranslation';
-import {
-  createSprintSchema,
-  type CreateSprintFormValues,
-} from '@/lib/schemas/sprint.schema';
+import { createSprintSchema } from '@/lib/schemas/sprint.schema';
+import type { CreateSprintPayload } from '@/store/sprints.store';
 
 interface CreateSprintModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (values: CreateSprintFormValues) => void;
+  onSubmit: (values: CreateSprintPayload) => void;
 }
 
 interface FieldErrors {
   name?: string;
-  dateRange?: string;
+  startDate?: string;
+  endDate?: string;
   totalPoints?: string;
 }
 
@@ -28,7 +27,8 @@ export function CreateSprintModal({
 }: CreateSprintModalProps) {
   const { t } = useTranslation();
   const [name, setName] = useState('');
-  const [dateRange, setDateRange] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [totalPoints, setTotalPoints] = useState('20');
   const [errors, setErrors] = useState<FieldErrors>({});
 
@@ -45,7 +45,8 @@ export function CreateSprintModal({
 
   const resetAndClose = () => {
     setName('');
-    setDateRange('');
+    setStartDate('');
+    setEndDate('');
     setTotalPoints('20');
     setErrors({});
     onClose();
@@ -55,7 +56,8 @@ export function CreateSprintModal({
     event.preventDefault();
     const parsed = createSprintSchema(t).safeParse({
       name,
-      dateRange,
+      startDate,
+      endDate,
       totalPoints,
     });
 
@@ -63,7 +65,12 @@ export function CreateSprintModal({
       const nextErrors: FieldErrors = {};
       for (const issue of parsed.error.issues) {
         const field = issue.path[0];
-        if (field === 'name' || field === 'dateRange' || field === 'totalPoints') {
+        if (
+          field === 'name' ||
+          field === 'startDate' ||
+          field === 'endDate' ||
+          field === 'totalPoints'
+        ) {
           nextErrors[field] ??= issue.message;
         }
       }
@@ -71,7 +78,13 @@ export function CreateSprintModal({
       return;
     }
 
-    onSubmit(parsed.data);
+    onSubmit({
+      name: parsed.data.name,
+      startDate: parsed.data.startDate,
+      endDate: parsed.data.endDate,
+      dateRange: `${parsed.data.startDate} – ${parsed.data.endDate}`,
+      totalPoints: parsed.data.totalPoints,
+    });
     resetAndClose();
   };
 
@@ -111,24 +124,48 @@ export function CreateSprintModal({
             />
           </FormField>
 
-          <FormField
-            id="sprint-dates"
-            label={t.sprints.dateRangeLabel}
-            error={errors.dateRange}
-          >
-            <Input
-              id="sprint-dates"
-              placeholder={t.sprints.dateRangePlaceholder}
-              value={dateRange}
-              onChange={(e) => {
-                setDateRange(e.target.value);
-                if (errors.dateRange) {
-                  setErrors((prev) => ({ ...prev, dateRange: undefined }));
-                }
-              }}
-              hasError={Boolean(errors.dateRange)}
-            />
-          </FormField>
+          <div className="grid grid-cols-1 gap-[12px] sm:grid-cols-2">
+            <FormField
+              id="sprint-start-date"
+              label={t.sprints.startDateLabel}
+              error={errors.startDate}
+            >
+              <Input
+                id="sprint-start-date"
+                type="date"
+                value={startDate}
+                onChange={(e) => {
+                  setStartDate(e.target.value);
+                  if (errors.startDate) {
+                    setErrors((prev) => ({ ...prev, startDate: undefined }));
+                  }
+                }}
+                hasError={Boolean(errors.startDate)}
+                className="[color-scheme:dark]"
+              />
+            </FormField>
+
+            <FormField
+              id="sprint-end-date"
+              label={t.sprints.endDateLabel}
+              error={errors.endDate}
+            >
+              <Input
+                id="sprint-end-date"
+                type="date"
+                min={startDate || undefined}
+                value={endDate}
+                onChange={(e) => {
+                  setEndDate(e.target.value);
+                  if (errors.endDate) {
+                    setErrors((prev) => ({ ...prev, endDate: undefined }));
+                  }
+                }}
+                hasError={Boolean(errors.endDate)}
+                className="[color-scheme:dark]"
+              />
+            </FormField>
+          </div>
 
           <FormField
             id="sprint-points"

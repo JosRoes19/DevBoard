@@ -229,11 +229,16 @@ export interface TranslationDictionary {
     namePlaceholder: string;
     dateRangeLabel: string;
     dateRangePlaceholder: string;
+    startDateLabel: string;
+    endDateLabel: string;
     pointsLabel: string;
     submitCreate: string;
     validation: {
       nameRequired: string;
       dateRangeRequired: string;
+      startDateRequired: string;
+      endDateRequired: string;
+      endBeforeStart: string;
       pointsMin: string;
     };
   };
