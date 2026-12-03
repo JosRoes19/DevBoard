@@ -61,6 +61,10 @@ export const en: TranslationDictionary = {
       generic: 'An unexpected error occurred while communicating with the server.',
       loginFailed: 'Could not sign in.',
       registerFailed: 'Could not complete registration.',
+      forgotPasswordSoon:
+        'Email password recovery is coming soon. Once signed in, you can update your password in My Profile.',
+      oauthSoon:
+        'GitHub and Google sign-in are coming soon. Please use email and password for now.',
     },
   },
   nav: {
@@ -75,6 +79,9 @@ export const en: TranslationDictionary = {
     settings: 'Settings',
     sprintActive: 'Sprint 14 · Active',
     sprintDaysLeft: '5 days left · 65%',
+    switchProjectAria: 'Switch project',
+    viewAllProjects: 'View all projects',
+    noProjects: 'No projects',
   },
   topbar: {
     breadcrumbAria: 'Breadcrumb',
@@ -82,6 +89,9 @@ export const en: TranslationDictionary = {
     searchAria: 'Search projects or tasks',
     createTask: 'Create task',
     userTitle: 'Dev Board',
+    userMenuAria: 'User menu',
+    editProfile: 'Edit profile',
+    logout: 'Log out',
   },
   projects: {
     title: 'Your Projects',
@@ -254,9 +264,34 @@ export const en: TranslationDictionary = {
     saveButton: 'Save changes',
     savedMessage: 'Changes saved',
     membersTitle: 'Members & Roles',
+    inviteEmailPlaceholder: 'member@company.com',
+    addMemberButton: 'Add member',
+    removeMemberAria: 'Remove member',
+    ownerTag: 'Owner',
+    emptyMembers: 'No members in this project yet.',
     roles: {
       admin: 'Admin',
       developer: 'Developer',
+    },
+  },
+  profile: {
+    title: 'My Profile',
+    infoTitle: 'Account information',
+    nameLabel: 'Full name',
+    emailLabel: 'Email address',
+    saveProfileButton: 'Save profile',
+    profileSavedMessage: 'Profile updated',
+    passwordTitle: 'Change password',
+    currentPasswordLabel: 'Current password',
+    newPasswordLabel: 'New password',
+    confirmNewPasswordLabel: 'Confirm new password',
+    changePasswordButton: 'Update password',
+    passwordSavedMessage: 'Password updated successfully',
+    validation: {
+      nameMin: 'Name must be at least 2 characters',
+      currentPasswordRequired: 'Enter your current password',
+      newPasswordMin: 'New password must be at least 8 characters',
+      passwordsMismatch: 'Passwords do not match',
     },
   },
 };

@@ -1,10 +1,14 @@
 import { create } from 'zustand';
-import { apiRequest } from '@/lib/api';
+import { ApiError, apiRequest, setUnauthorizedHandler } from '@/lib/api';
+import { useProjectsStore } from '@/store/projects.store';
+import { useSprintsStore } from '@/store/sprints.store';
+import { useTasksStore } from '@/store/tasks.store';
 
 export interface AuthUser {
   id: string;
   name: string;
   email: string;
+  avatarColor?: string;
 }
 
 interface AuthResponse {
@@ -28,9 +32,13 @@ interface AuthState {
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  isValidating: boolean;
   error: string | null;
   login: (payload: LoginPayload) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
+  validateSession: () => Promise<void>;
+  updateProfile: (payload: { name: string }) => Promise<void>;
+  changePassword: (payload: { currentPassword: string; newPassword: string }) => Promise<void>;
   logout: () => void;
   clearError: () => void;
 }
@@ -69,11 +77,12 @@ function clearPersistedSession(): void {
 const initialToken = readStoredToken();
 const initialUser = readStoredUser();
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   user: initialUser,
   token: initialToken,
   isAuthenticated: Boolean(initialToken && initialUser),
   isLoading: false,
+  isValidating: false,
   error: null,
 
   login: async (payload) => {
@@ -83,6 +92,9 @@ export const useAuthStore = create<AuthState>((set) => ({
         method: 'POST',
         body: payload,
       });
+      useProjectsStore.setState({ projects: [], activeProjectId: '', searchQuery: '' });
+      useTasksStore.setState({ tasks: [] });
+      useSprintsStore.setState({ sprints: [] });
       persistSession(data.user, data.token);
       set({
         user: data.user,
@@ -105,6 +117,9 @@ export const useAuthStore = create<AuthState>((set) => ({
         method: 'POST',
         body: payload,
       });
+      useProjectsStore.setState({ projects: [], activeProjectId: '', searchQuery: '' });
+      useTasksStore.setState({ tasks: [] });
+      useSprintsStore.setState({ sprints: [] });
       persistSession(data.user, data.token);
       set({
         user: data.user,
@@ -120,8 +135,73 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   },
 
+  validateSession: async () => {
+    const token = readStoredToken();
+    if (!token) {
+      if (get().isAuthenticated) {
+        get().logout();
+      }
+      return;
+    }
+    set({ isValidating: true });
+    try {
+      const data = await apiRequest<{ user: AuthUser }>('/auth/me', { token });
+      persistSession(data.user, token);
+      set({
+        user: data.user,
+        token,
+        isAuthenticated: true,
+        isValidating: false,
+      });
+    } catch (err) {
+      if (err instanceof ApiError && (err.status === 401 || err.status === 404)) {
+        get().logout();
+      }
+      set({ isValidating: false });
+    }
+  },
+
+  updateProfile: async (payload) => {
+    const data = await apiRequest<{ user: AuthUser }>('/auth/me', {
+      method: 'PATCH',
+      body: payload,
+    });
+    const token = readStoredToken();
+    if (token) {
+      persistSession(data.user, token);
+    }
+    set({ user: data.user });
+  },
+
+  changePassword: async (payload) => {
+    const data = await apiRequest<{ message: string; token?: string }>(
+      '/auth/change-password',
+      {
+        method: 'POST',
+        body: payload,
+      },
+    );
+    const currentUser = get().user;
+    if (data.token && currentUser) {
+      persistSession(currentUser, data.token);
+      set({ token: data.token });
+    }
+  },
+
   logout: () => {
+    const currentToken = get().token ?? readStoredToken();
+    if (currentToken) {
+      void apiRequest('/auth/logout', {
+        method: 'POST',
+        token: currentToken,
+      }).catch(() => {
+        // Ignore network/401 errors during logout cleanup
+      });
+    }
     clearPersistedSession();
+    useProjectsStore.setState({ projects: [], activeProjectId: '', searchQuery: '' });
+    useTasksStore.setState({ tasks: [] });
+    useSprintsStore.setState({ sprints: [] });
     set({
       user: null,
       token: null,
@@ -134,3 +214,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ error: null });
   },
 }));
+
+setUnauthorizedHandler(() => {
+  useAuthStore.getState().logout();
+});

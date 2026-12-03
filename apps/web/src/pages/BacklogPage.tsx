@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BacklogSection } from '@/components/organisms/BacklogSection';
 import { TaskDetailPanel } from '@/components/organisms/TaskDetailPanel';
 import { TaskModal } from '@/components/organisms/TaskModal';
@@ -10,7 +10,11 @@ import { useTasksStore, type TaskItem } from '@/store/tasks.store';
 export function BacklogPage() {
   const { t } = useTranslation();
   const { activeProjectId, searchQuery } = useProjectsStore();
-  const { tasks, nextNumber, createTask, addComment } = useTasksStore();
+  const { tasks, nextNumber, fetchTasks, createTask, addComment } = useTasksStore();
+
+  useEffect(() => {
+    void fetchTasks(activeProjectId);
+  }, [activeProjectId, fetchTasks]);
 
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>('task-102');
   const [isModalOpen, setIsModalOpen] = useState(false);

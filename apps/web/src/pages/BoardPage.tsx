@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -31,8 +31,12 @@ type BoardFilter = 'all' | 'mine' | 'high' | 'bug';
 export function BoardPage() {
   const { t } = useTranslation();
   const { activeProjectId, searchQuery } = useProjectsStore();
-  const { tasks, nextNumber, createTask, updateTask, moveTask, reorderTask } =
+  const { tasks, nextNumber, fetchTasks, createTask, updateTask, moveTask, reorderTask } =
     useTasksStore();
+
+  useEffect(() => {
+    void fetchTasks(activeProjectId);
+  }, [activeProjectId, fetchTasks]);
 
   const [filter, setFilter] = useState<BoardFilter>('all');
   const [activeTask, setActiveTask] = useState<TaskItem | null>(null);

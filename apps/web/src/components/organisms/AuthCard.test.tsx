@@ -130,4 +130,18 @@ describe('AuthCard', () => {
       });
     });
   });
+
+  it('shows informational notice when clicking forgot password or OAuth buttons', () => {
+    renderAuthCard('login');
+
+    fireEvent.click(screen.getByRole('button', { name: '¿Olvidaste tu clave?' }));
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /recuperación por correo estará disponible próximamente/i,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar con GitHub' }));
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /inicio de sesión con GitHub y Google estará disponible próximamente/i,
+    );
+  });
 });

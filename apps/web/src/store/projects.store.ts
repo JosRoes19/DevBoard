@@ -1,5 +1,9 @@
 import { create } from 'zustand';
-import type { ProjectSummary } from '@/components/molecules/ProjectCard';
+import type {
+  ProjectMemberSummary,
+  ProjectSummary,
+} from '@/components/molecules/ProjectCard';
+import { apiRequest } from '@/lib/api';
 
 export interface CreateProjectPayload {
   key: string;
@@ -12,10 +16,46 @@ interface ProjectsState {
   projects: ProjectSummary[];
   activeProjectId: string;
   searchQuery: string;
+  isLoading: boolean;
+  fetchProjects: () => Promise<void>;
   selectProject: (projectId: string) => void;
   createProject: (payload: CreateProjectPayload) => ProjectSummary;
-  updateProject: (projectId: string, payload: { name: string; key: string }) => void;
+  updateProject: (projectId: string, payload: { name: string; key: string }) => Promise<void>;
+  addProjectMember: (
+    projectId: string,
+    payload: { email: string; role: 'ADMIN' | 'DEVELOPER' },
+  ) => Promise<void>;
+  removeProjectMember: (projectId: string, userId: string) => Promise<void>;
   setSearchQuery: (query: string) => void;
+}
+
+interface ApiProjectDto {
+  id: string;
+  key: string;
+  name: string;
+  description: string;
+  ownerId?: string;
+  members?: ProjectMemberSummary[];
+  sprints?: Array<{ name: string; status: string }>;
+  _count?: { tasks: number };
+}
+
+const ACCENTS: ProjectSummary['accentColor'][] = ['indigo', 'emerald', 'amber'];
+
+function mapApiProject(dto: ApiProjectDto, idx: number): ProjectSummary {
+  const activeSprint = dto.sprints?.[0];
+  return {
+    id: dto.id,
+    key: dto.key,
+    name: dto.name,
+    description: dto.description,
+    taskCount: dto._count?.tasks ?? 0,
+    sprintLabel: activeSprint ? `${activeSprint.name} · Activo` : 'Backlog',
+    accentColor: ACCENTS[idx % ACCENTS.length] ?? 'indigo',
+    ownerInitials: dto.key.slice(0, 2),
+    ownerId: dto.ownerId,
+    members: dto.members ?? [],
+  };
 }
 
 const INITIAL_PROJECTS: ProjectSummary[] = [
@@ -28,6 +68,27 @@ const INITIAL_PROJECTS: ProjectSummary[] = [
     sprintLabel: 'Sprint 14 · 65%',
     accentColor: 'indigo',
     ownerInitials: 'DB',
+    ownerId: 'demo-admin',
+    members: [
+      {
+        id: 'mem-1',
+        userId: 'demo-admin',
+        role: 'ADMIN',
+        user: { id: 'demo-admin', name: 'Dev Board', email: 'admin@devboard.dev', avatarColor: '#6366F1' },
+      },
+      {
+        id: 'mem-2',
+        userId: 'demo-qa',
+        role: 'DEVELOPER',
+        user: { id: 'demo-qa', name: 'QA Team', email: 'qa@devboard.dev', avatarColor: '#10B981' },
+      },
+      {
+        id: 'mem-3',
+        userId: 'demo-be',
+        role: 'DEVELOPER',
+        user: { id: 'demo-be', name: 'Backend Team', email: 'backend@devboard.dev', avatarColor: '#F59E0B' },
+      },
+    ],
   },
   {
     id: 'proj-api',
@@ -51,18 +112,41 @@ const INITIAL_PROJECTS: ProjectSummary[] = [
   },
 ];
 
-export const useProjectsStore = create<ProjectsState>((set) => ({
-  projects: INITIAL_PROJECTS,
-  activeProjectId: INITIAL_PROJECTS[0]?.id ?? 'proj-dev',
+const hasStoredSession =
+  typeof window !== 'undefined' && Boolean(localStorage.getItem('devboard_token'));
+
+export const useProjectsStore = create<ProjectsState>((set, get) => ({
+  projects: hasStoredSession ? [] : INITIAL_PROJECTS,
+  activeProjectId: hasStoredSession ? '' : (INITIAL_PROJECTS[0]?.id ?? 'proj-dev'),
   searchQuery: '',
+  isLoading: false,
+
+  fetchProjects: async () => {
+    if (!localStorage.getItem('devboard_token')) return;
+    set({ isLoading: true });
+    try {
+      const data = await apiRequest<{ projects: ApiProjectDto[] }>('/projects');
+      const mapped = data.projects.map(mapApiProject);
+      const currentActive = get().activeProjectId;
+      const hasCurrent = mapped.some((p) => p.id === currentActive);
+      set({
+        projects: mapped,
+        activeProjectId: hasCurrent ? currentActive : (mapped[0]?.id ?? ''),
+        isLoading: false,
+      });
+    } catch {
+      set({ isLoading: false });
+    }
+  },
 
   selectProject: (projectId) => {
     set({ activeProjectId: projectId });
   },
 
   createProject: (payload) => {
+    const tempId = `proj-${Date.now()}`;
     const newProject: ProjectSummary = {
-      id: `proj-${Date.now()}`,
+      id: tempId,
       key: payload.key.toUpperCase(),
       name: payload.name,
       description: payload.description,
@@ -77,10 +161,35 @@ export const useProjectsStore = create<ProjectsState>((set) => ({
       activeProjectId: newProject.id,
     }));
 
+    if (localStorage.getItem('devboard_token')) {
+      void apiRequest<{ project: ApiProjectDto }>('/projects', {
+        method: 'POST',
+        body: {
+          name: payload.name,
+          key: payload.key.toUpperCase(),
+          description: payload.description,
+        },
+      })
+        .then(({ project }) => {
+          set((state) => ({
+            projects: state.projects.map((p) =>
+              p.id === tempId ? mapApiProject(project, state.projects.length) : p,
+            ),
+            activeProjectId: state.activeProjectId === tempId ? project.id : state.activeProjectId,
+          }));
+        })
+        .catch(() => {
+          set((state) => ({
+            projects: state.projects.filter((p) => p.id !== tempId),
+          }));
+        });
+    }
+
     return newProject;
   },
 
-  updateProject: (projectId, payload) => {
+  updateProject: async (projectId, payload) => {
+    const prevProjects = get().projects;
     set((state) => ({
       projects: state.projects.map((project) =>
         project.id === projectId
@@ -88,6 +197,54 @@ export const useProjectsStore = create<ProjectsState>((set) => ({
               ...project,
               name: payload.name.trim() || project.name,
               key: payload.key.trim().toUpperCase() || project.key,
+            }
+          : project,
+      ),
+    }));
+
+    if (localStorage.getItem('devboard_token')) {
+      try {
+        await apiRequest(`/projects/${projectId}`, {
+          method: 'PATCH',
+          body: {
+            name: payload.name.trim(),
+            key: payload.key.trim().toUpperCase(),
+          },
+        });
+      } catch (err) {
+        set({ projects: prevProjects });
+        throw err;
+      }
+    }
+  },
+
+  addProjectMember: async (projectId, payload) => {
+    const data = await apiRequest<{ member: ProjectMemberSummary }>(
+      `/projects/${projectId}/members`,
+      {
+        method: 'POST',
+        body: payload,
+      },
+    );
+    set((state) => ({
+      projects: state.projects.map((project) =>
+        project.id === projectId
+          ? { ...project, members: [...(project.members ?? []), data.member] }
+          : project,
+      ),
+    }));
+  },
+
+  removeProjectMember: async (projectId, userId) => {
+    await apiRequest(`/projects/${projectId}/members/${userId}`, {
+      method: 'DELETE',
+    });
+    set((state) => ({
+      projects: state.projects.map((project) =>
+        project.id === projectId
+          ? {
+              ...project,
+              members: (project.members ?? []).filter((m) => m.userId !== userId),
             }
           : project,
       ),
