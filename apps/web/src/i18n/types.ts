@@ -158,6 +158,9 @@ export interface TranslationDictionary {
     statusLabel: string;
     priorityLabel: string;
     assigneeLabel: string;
+    unassignedOption: string;
+    groupLabel: string;
+    noGroupOption: string;
     tagLabel: string;
     creatingInSprint: string;
     editingInSprint: string;
@@ -281,6 +284,18 @@ export interface TranslationDictionary {
     deleteButton: string;
     deleteConfirmButton: string;
     cancelDeleteButton: string;
+    customRolesTitle: string;
+    customRolePlaceholder: string;
+    addRoleButton: string;
+    noCustomRoles: string;
+    noRoleOption: string;
+    groupsTitle: string;
+    groupPlaceholder: string;
+    addGroupButton: string;
+    noGroups: string;
+    addMemberToGroupPlaceholder: string;
+    addToGroupButton: string;
+    noGroupMembers: string;
     roles: {
       admin: string;
       developer: string;

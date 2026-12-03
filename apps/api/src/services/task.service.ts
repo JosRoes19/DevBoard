@@ -8,7 +8,7 @@ import { requireProjectMember } from './project.service.js';
 async function validateTaskReferences(
   projectId: string,
   ownerId: string,
-  refs: { sprintId?: string | null; assigneeId?: string | null },
+  refs: { sprintId?: string | null; assigneeId?: string | null; groupId?: string | null },
 ): Promise<void> {
   if (refs.sprintId !== undefined && refs.sprintId !== null) {
     const sprint = await sprintRepository.findById(refs.sprintId);
@@ -32,6 +32,16 @@ async function validateTaskReferences(
           'INVALID_ASSIGNEE',
         );
       }
+    }
+  }
+
+  if (refs.groupId !== undefined && refs.groupId !== null) {
+    const group = await projectRepository.findGroupById(refs.groupId);
+    if (!group || group.projectId !== projectId) {
+      throw new BadRequestError(
+        'Group does not belong to this project',
+        'INVALID_GROUP',
+      );
     }
   }
 }
@@ -71,12 +81,14 @@ export const taskService = {
       tags?: string[];
       sprintId?: string | null;
       assigneeId?: string | null;
+      groupId?: string | null;
     },
   ) {
     const { project } = await requireProjectMember(projectId, userId);
     await validateTaskReferences(projectId, project.ownerId, {
       sprintId: input.sprintId,
       assigneeId: input.assigneeId,
+      groupId: input.groupId,
     });
     return taskRepository.createWithNextCode({
       projectId,
@@ -87,6 +99,7 @@ export const taskService = {
       tags: input.tags ?? [],
       sprintId: input.sprintId ?? null,
       assigneeId: input.assigneeId ?? null,
+      groupId: input.groupId ?? null,
     });
   },
 
@@ -101,6 +114,7 @@ export const taskService = {
       tags?: string[];
       sprintId?: string | null;
       assigneeId?: string | null;
+      groupId?: string | null;
     },
   ) {
     const existing = await taskRepository.findById(taskId);
@@ -110,6 +124,8 @@ export const taskService = {
     const { project } = await requireProjectMember(existing.projectId, userId);
     await validateTaskReferences(existing.projectId, project.ownerId, {
       sprintId: input.sprintId,
+      assigneeId: input.assigneeId,
+      groupId: input.groupId,
     });
 
     return taskRepository.updateTask(taskId, {
@@ -120,6 +136,7 @@ export const taskService = {
       ...(input.tags !== undefined ? { tags: input.tags } : {}),
       ...(input.sprintId !== undefined ? { sprintId: input.sprintId } : {}),
       ...(input.assigneeId !== undefined ? { assigneeId: input.assigneeId } : {}),
+      ...(input.groupId !== undefined ? { groupId: input.groupId } : {}),
     });
   },
 

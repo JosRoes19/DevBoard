@@ -35,6 +35,12 @@ export const TEAM_ASSIGNEES: ReadonlyArray<TaskAssignee> = [
   { initials: 'QA', label: 'QA Team', color: 'emerald' },
 ];
 
+export interface TaskGroupBadge {
+  id: string;
+  name: string;
+  color: string;
+}
+
 export interface TaskItem {
   id: string;
   code: string;
@@ -44,7 +50,10 @@ export interface TaskItem {
   status: TaskStatus;
   priority: TaskPriority;
   tag: TaskTag;
+  assigneeId?: string | null;
   assignee: TaskAssignee;
+  groupId?: string | null;
+  group?: TaskGroupBadge | null;
   commentsCount: number;
   comments: TaskComment[];
   sprintName: string;
@@ -58,6 +67,8 @@ export interface CreateTaskPayload {
   priority: TaskPriority;
   tag: TaskTag;
   assigneeInitials: string;
+  assigneeId?: string | null;
+  groupId?: string | null;
   sprintName?: string;
 }
 
@@ -68,6 +79,8 @@ export interface UpdateTaskPayload {
   priority: TaskPriority;
   tag: TaskTag;
   assigneeInitials: string;
+  assigneeId?: string | null;
+  groupId?: string | null;
 }
 
 interface TasksState {
@@ -91,7 +104,10 @@ interface ApiTaskDto {
   priority: 'LOW' | 'MEDIUM' | 'HIGH';
   tags: string[];
   sprint?: { name: string } | null;
-  assignee?: { name: string } | null;
+  assigneeId?: string | null;
+  assignee?: { id: string; name: string; avatarColor?: string } | null;
+  groupId?: string | null;
+  group?: { id: string; name: string; color: string } | null;
   _count?: { comments: number };
 }
 
@@ -138,11 +154,14 @@ function mapApiTask(dto: ApiTaskDto): TaskItem {
     status: API_TO_LOCAL_STATUS[dto.status],
     priority: API_TO_LOCAL_PRIORITY[dto.priority],
     tag: firstTag,
+    assigneeId: dto.assigneeId ?? dto.assignee?.id ?? null,
     assignee: {
       initials,
-      label: dto.assignee?.name ?? 'Dev Board',
+      label: dto.assignee?.name ?? 'Sin asignar',
       color: 'indigo',
     },
+    groupId: dto.groupId ?? dto.group?.id ?? null,
+    group: dto.group ?? null,
     commentsCount: dto._count?.comments ?? 0,
     comments: [],
     sprintName: dto.sprint?.name ?? 'Backlog',
@@ -414,6 +433,8 @@ export const useTasksStore = create<TasksState>((set, get) => ({
           status: LOCAL_TO_API_STATUS[payload.status],
           priority: LOCAL_TO_API_PRIORITY[payload.priority],
           tags: [payload.tag],
+          ...(payload.assigneeId !== undefined ? { assigneeId: payload.assigneeId } : {}),
+          ...(payload.groupId !== undefined ? { groupId: payload.groupId } : {}),
         },
       })
         .then(({ task }) => {
@@ -450,7 +471,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     }));
 
     if (localStorage.getItem('devboard_token')) {
-      void apiRequest(`/tasks/${taskId}`, {
+      void apiRequest<{ task: ApiTaskDto }>(`/tasks/${taskId}`, {
         method: 'PATCH',
         body: {
           title: payload.title,
@@ -458,10 +479,18 @@ export const useTasksStore = create<TasksState>((set, get) => ({
           status: LOCAL_TO_API_STATUS[payload.status],
           priority: LOCAL_TO_API_PRIORITY[payload.priority],
           tags: [payload.tag],
+          ...(payload.assigneeId !== undefined ? { assigneeId: payload.assigneeId } : {}),
+          ...(payload.groupId !== undefined ? { groupId: payload.groupId } : {}),
         },
-      }).catch(() => {
-        set({ tasks: prevTasks });
-      });
+      })
+        .then(({ task }) => {
+          set((state) => ({
+            tasks: state.tasks.map((t) => (t.id === taskId ? mapApiTask(task) : t)),
+          }));
+        })
+        .catch(() => {
+          set({ tasks: prevTasks });
+        });
     }
   },
 

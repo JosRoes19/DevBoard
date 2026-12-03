@@ -86,7 +86,22 @@ export function TaskCard({ task, onClick, isOverlay = false }: TaskCardProps) {
       </h3>
 
       <div className="flex w-full flex-wrap items-center justify-between gap-[8px]">
-        <Badge variant="neutral">{t.taskModal.tags[task.tag]}</Badge>
+        <div className="flex flex-wrap items-center gap-[6px]">
+          <Badge variant="neutral">{t.taskModal.tags[task.tag]}</Badge>
+          {task.group && (
+            <Badge
+              variant={
+                task.group.color === 'emerald' ||
+                task.group.color === 'amber' ||
+                task.group.color === 'neutral'
+                  ? task.group.color
+                  : 'indigo'
+              }
+            >
+              {task.group.name}
+            </Badge>
+          )}
+        </div>
 
         <div className="flex items-center gap-[10px]">
           <span className="inline-flex items-center gap-[4px] text-[11px] font-medium text-[#94a3b8]">
