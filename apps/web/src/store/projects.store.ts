@@ -4,6 +4,8 @@ import type {
   ProjectSummary,
 } from '@/components/molecules/ProjectCard';
 import { apiRequest } from '@/lib/api';
+import { useSprintsStore } from '@/store/sprints.store';
+import { useTasksStore } from '@/store/tasks.store';
 
 export interface CreateProjectPayload {
   key: string;
@@ -156,6 +158,14 @@ export const useProjectsStore = create<ProjectsState>((set, get) => ({
   },
 
   selectProject: (projectId) => {
+    if (
+      projectId !== get().activeProjectId &&
+      typeof window !== 'undefined' &&
+      localStorage.getItem('devboard_token')
+    ) {
+      useTasksStore.setState({ tasks: [] });
+      useSprintsStore.setState({ sprints: [] });
+    }
     set({ activeProjectId: projectId });
   },
 
