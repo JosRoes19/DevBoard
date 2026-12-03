@@ -60,6 +60,7 @@ export const projectRepository = {
     name: string;
     key: string;
     description: string;
+    accentColor: string;
     ownerId: string;
   }) {
     return prisma.project.create({
@@ -67,6 +68,7 @@ export const projectRepository = {
         name: data.name,
         key: data.key,
         description: data.description,
+        accentColor: data.accentColor,
         ownerId: data.ownerId,
         members: {
           create: { userId: data.ownerId, role: 'ADMIN' },
@@ -87,7 +89,7 @@ export const projectRepository = {
 
   async updateProject(
     projectId: string,
-    data: { name?: string; key?: string; description?: string },
+    data: { name?: string; key?: string; description?: string; accentColor?: string },
   ) {
     return prisma.project.update({
       where: { id: projectId },

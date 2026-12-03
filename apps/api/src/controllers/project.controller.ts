@@ -9,12 +9,14 @@ const createProjectSchema = z.object({
   name: z.string().trim().min(2).max(80),
   key: z.string().trim().min(2).max(6).regex(/^[A-Za-z0-9]+$/, 'Key must be alphanumeric'),
   description: z.string().trim().max(500).optional(),
+  accentColor: z.enum(['indigo', 'emerald', 'amber']).optional(),
 });
 
 const updateProjectSchema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
   key: z.string().trim().min(2).max(6).regex(/^[A-Za-z0-9]+$/).optional(),
   description: z.string().trim().max(500).optional(),
+  accentColor: z.enum(['indigo', 'emerald', 'amber']).optional(),
 });
 
 const addMemberSchema = z.object({

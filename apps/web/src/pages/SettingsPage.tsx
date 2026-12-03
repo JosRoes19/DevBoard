@@ -4,8 +4,10 @@ import { AlertCircle, Check, Trash2, UserPlus } from 'lucide-react';
 import { Avatar, type AvatarColor } from '@/components/atoms/Avatar';
 import { Badge, type BadgeVariant } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
+import type { ProjectSummary } from '@/components/molecules/ProjectCard';
 import { AppShell } from '@/components/templates/AppShell';
 import { useTranslation } from '@/hooks/useTranslation';
+import { cn } from '@/lib/cn';
 import { useProjectsStore } from '@/store/projects.store';
 
 function getMemberInitials(name: string): string {
@@ -26,6 +28,12 @@ function mapAvatarColor(hex?: string): AvatarColor {
   }
 }
 
+const COLOR_DOTS: Record<ProjectSummary['accentColor'], string> = {
+  indigo: 'bg-[#6366f1]',
+  emerald: 'bg-[#10b981]',
+  amber: 'bg-[#f59e0b]',
+};
+
 export function SettingsPage() {
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -33,6 +41,7 @@ export function SettingsPage() {
     projects,
     activeProjectId,
     updateProject,
+    deleteProject,
     addProjectMember,
     removeProjectMember,
   } = useProjectsStore();
@@ -42,6 +51,10 @@ export function SettingsPage() {
 
   const [name, setName] = useState(activeProject?.name ?? 'DevBoard Core');
   const [prefix, setPrefix] = useState(activeProject?.key ?? 'DEV');
+  const [description, setDescription] = useState(activeProject?.description ?? '');
+  const [accentColor, setAccentColor] = useState<ProjectSummary['accentColor']>(
+    activeProject?.accentColor ?? 'indigo',
+  );
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -51,10 +64,18 @@ export function SettingsPage() {
   const [memberLoading, setMemberLoading] = useState(false);
   const [memberError, setMemberError] = useState<string | null>(null);
 
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   useEffect(() => {
     if (activeProject) {
       setName(activeProject.name);
       setPrefix(activeProject.key);
+      setDescription(activeProject.description);
+      setAccentColor(activeProject.accentColor);
+      setConfirmingDelete(false);
+      setDeleteError(null);
     }
   }, [activeProject]);
 
@@ -65,7 +86,12 @@ export function SettingsPage() {
     setSaved(false);
     setSaving(true);
     try {
-      await updateProject(activeProject.id, { name, key: prefix });
+      await updateProject(activeProject.id, {
+        name,
+        key: prefix,
+        description,
+        accentColor,
+      });
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     } catch (err) {
@@ -100,6 +126,20 @@ export function SettingsPage() {
       await removeProjectMember(activeProject.id, userId);
     } catch (err) {
       setMemberError(err instanceof Error ? err.message : t.auth.errors.generic);
+    }
+  };
+
+  const handleDeleteProject = async () => {
+    if (!activeProject) return;
+    setDeleteError(null);
+    setDeleting(true);
+    try {
+      await deleteProject(activeProject.id);
+      navigate('/projects', { replace: true });
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : t.auth.errors.generic);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -168,6 +208,56 @@ export function SettingsPage() {
               }}
               className="h-[36px] w-full rounded-[8px] border border-white/[0.07] bg-[#0f172a] px-[12px] text-[13px] font-medium text-[#f8fafc] focus:border-[#6366f1] focus:outline-none sm:w-[320px]"
             />
+          </div>
+
+          <div className="flex flex-col justify-between gap-[8px] sm:flex-row sm:items-start">
+            <label
+              htmlFor="settings-project-description"
+              className="pt-[6px] text-[13px] font-medium text-[#94a3b8]"
+            >
+              {t.settings.descriptionLabel}
+            </label>
+            <textarea
+              id="settings-project-description"
+              rows={2}
+              maxLength={500}
+              value={description}
+              onChange={(e) => {
+                setDescription(e.target.value);
+                if (saved) setSaved(false);
+              }}
+              className="w-full rounded-[8px] border border-white/[0.07] bg-[#0f172a] px-[12px] py-[8px] text-[13px] font-medium text-[#f8fafc] focus:border-[#6366f1] focus:outline-none sm:w-[320px]"
+            />
+          </div>
+
+          <div className="flex flex-col justify-between gap-[8px] sm:flex-row sm:items-center">
+            <span className="text-[13px] font-medium text-[#94a3b8]">
+              {t.settings.colorLabel}
+            </span>
+            <div className="flex w-full gap-[8px] sm:w-[320px]">
+              {(['indigo', 'emerald', 'amber'] as const).map((color) => {
+                const selected = accentColor === color;
+                return (
+                  <button
+                    key={color}
+                    type="button"
+                    onClick={() => {
+                      setAccentColor(color);
+                      if (saved) setSaved(false);
+                    }}
+                    className={cn(
+                      'flex flex-1 items-center justify-center gap-[6px] rounded-[8px] border py-[7px] text-[12px] font-medium transition-colors cursor-pointer',
+                      selected
+                        ? 'border-[#6366f1] bg-[#0f172a] text-[#f8fafc]'
+                        : 'border-white/[0.07] bg-[#0f172a]/50 text-[#94a3b8] hover:text-[#f8fafc]',
+                    )}
+                  >
+                    <span className={cn('size-[8px] rounded-full', COLOR_DOTS[color])} />
+                    <span>{t.projects.colors[color]}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="flex items-center justify-end gap-[12px] pt-[4px]">
@@ -284,6 +374,63 @@ export function SettingsPage() {
             </div>
           )}
         </section>
+
+        {activeProject && (
+          <section
+            aria-label={t.settings.dangerTitle}
+            className="flex flex-col gap-[12px] rounded-[12px] border border-[#ef4444]/30 bg-[#ef4444]/[0.06] px-[20px] py-[18px]"
+          >
+            <h2 className="text-[15px] font-bold text-[#fca5a5]">
+              {t.settings.dangerTitle}
+            </h2>
+            <p className="text-[12px] text-[#cbd5e1]">
+              {t.settings.dangerDescription}
+            </p>
+
+            {deleteError && (
+              <div
+                role="alert"
+                className="flex items-start gap-[8px] rounded-[8px] border border-[#ef4444]/40 bg-[#ef4444]/10 px-[12px] py-[10px] text-[12px] text-[#fca5a5]"
+              >
+                <AlertCircle className="mt-[1px] size-[15px] shrink-0 text-[#ef4444]" aria-hidden="true" />
+                <span>{deleteError}</span>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-[10px]">
+              {!confirmingDelete ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDelete(true)}
+                  className="inline-flex items-center gap-[6px] rounded-[8px] border border-[#ef4444]/40 bg-[#ef4444]/15 px-[14px] py-[8px] text-[12px] font-semibold text-[#fca5a5] transition-colors hover:bg-[#ef4444]/25 cursor-pointer"
+                >
+                  <Trash2 className="size-[13px]" aria-hidden="true" />
+                  {t.settings.deleteButton}
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={() => void handleDeleteProject()}
+                    className="inline-flex items-center gap-[6px] rounded-[8px] bg-[#ef4444] px-[14px] py-[8px] text-[12px] font-semibold text-white transition-colors hover:bg-[#dc2626] disabled:opacity-60 cursor-pointer"
+                  >
+                    <Trash2 className="size-[13px]" aria-hidden="true" />
+                    {t.settings.deleteConfirmButton}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={() => setConfirmingDelete(false)}
+                    className="rounded-[8px] border border-white/[0.1] bg-[#0f172a] px-[12px] py-[8px] text-[12px] font-medium text-[#cbd5e1] transition-colors hover:bg-white/[0.06] cursor-pointer"
+                  >
+                    {t.settings.cancelDeleteButton}
+                  </button>
+                </>
+              )}
+            </div>
+          </section>
+        )}
       </div>
     </AppShell>
   );

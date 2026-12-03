@@ -360,12 +360,19 @@ function resolveAssignee(initials: string): TaskAssignee {
   );
 }
 
+const hasStoredSession =
+  typeof window !== 'undefined' && Boolean(localStorage.getItem('devboard_token'));
+
 export const useTasksStore = create<TasksState>((set, get) => ({
-  tasks: INITIAL_TASKS,
+  tasks: hasStoredSession ? [] : INITIAL_TASKS,
   nextNumber: 109,
 
   fetchTasks: async (projectId, query) => {
     if (!localStorage.getItem('devboard_token') || !projectId) return;
+    const isDifferentProject = get().tasks.some((t) => t.projectId !== projectId);
+    if (isDifferentProject) {
+      set({ tasks: [] });
+    }
     try {
       const qs = query ? `?q=${encodeURIComponent(query)}` : '';
       const data = await apiRequest<{ tasks: ApiTaskDto[] }>(`/projects/${projectId}/tasks${qs}`);

@@ -36,5 +36,6 @@ describe('SettingsPage', () => {
     expect(
       screen.getByRole('heading', { name: 'Project Settings' }),
     ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete project' })).toBeInTheDocument();
   });
 });

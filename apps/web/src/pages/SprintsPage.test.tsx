@@ -24,8 +24,8 @@ describe('SprintsPage', () => {
       screen.getByRole('heading', { name: 'Gestión de Ciclos' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText('Sprint 14 — Kanban & Drag/Drop'),
-    ).toBeInTheDocument();
+      screen.getAllByText('Sprint 14 — Kanban & Drag/Drop').length,
+    ).toBeGreaterThanOrEqual(1);
     expect(
       screen.getByRole('button', { name: 'Cerrar ciclo' }),
     ).toBeInTheDocument();
@@ -51,8 +51,11 @@ describe('SprintsPage', () => {
     fireEvent.change(screen.getByLabelText('Nombre del ciclo'), {
       target: { value: 'Ciclo 16 — Analítica' },
     });
-    fireEvent.change(screen.getByLabelText('Rango de fechas'), {
-      target: { value: '01 Ene – 15 Ene' },
+    fireEvent.change(screen.getByLabelText('Fecha de inicio'), {
+      target: { value: '2026-01-01' },
+    });
+    fireEvent.change(screen.getByLabelText('Fecha de fin'), {
+      target: { value: '2026-01-15' },
     });
     fireEvent.click(
       screen.getAllByRole('button', { name: 'Crear ciclo' }).find(

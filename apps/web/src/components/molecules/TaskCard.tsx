@@ -59,16 +59,16 @@ export function TaskCard({ task, onClick, isOverlay = false }: TaskCardProps) {
       {...listeners}
       onClick={() => onClick?.(task)}
       className={cn(
-        'group flex w-full flex-col gap-[10px] rounded-[8px] border px-[14px] py-[12px] transition-colors cursor-grab active:cursor-grabbing',
+        'group flex w-full min-w-0 flex-col gap-[8px] rounded-[8px] border px-[12px] py-[10px] transition-colors cursor-grab active:cursor-grabbing sm:gap-[10px] sm:px-[14px] sm:py-[12px]',
         isOverlay
           ? 'rotate-[1.5deg] border-[#6366f1] bg-[#1e293b] shadow-[0px_16px_32px_rgba(0,0,0,0.45)]'
           : 'border-white/[0.07] bg-[#1e293b]/[0.65] hover:border-white/[0.16] hover:bg-[#1e293b]/[0.85]',
       )}
     >
-      <div className="flex w-full items-center justify-between gap-[8px]">
+      <div className="flex w-full flex-wrap items-center justify-between gap-[8px]">
         <div className="flex items-center gap-[6px]">
           <GripVertical
-            className="size-[13px] text-[#64748b] transition-colors group-hover:text-[#94a3b8]"
+            className="size-[13px] shrink-0 text-[#64748b] transition-colors group-hover:text-[#94a3b8]"
             aria-hidden="true"
           />
           <span className="text-[11px] font-semibold text-[#94a3b8]">
@@ -81,11 +81,11 @@ export function TaskCard({ task, onClick, isOverlay = false }: TaskCardProps) {
         </Badge>
       </div>
 
-      <h3 className="text-[13px] font-medium leading-snug text-[#f8fafc]">
+      <h3 className="break-words text-[13px] font-medium leading-snug text-[#f8fafc]">
         {task.title}
       </h3>
 
-      <div className="flex w-full items-center justify-between gap-[8px]">
+      <div className="flex w-full flex-wrap items-center justify-between gap-[8px]">
         <Badge variant="neutral">{t.taskModal.tags[task.tag]}</Badge>
 
         <div className="flex items-center gap-[10px]">
