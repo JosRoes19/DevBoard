@@ -77,6 +77,7 @@ export interface TranslationDictionary {
     settings: string;
     sprintActive: string;
     sprintDaysLeft: string;
+    noActiveSprint: string;
     switchProjectAria: string;
     viewAllProjects: string;
     noProjects: string;
@@ -210,6 +211,7 @@ export interface TranslationDictionary {
   sprints: {
     title: string;
     createButton: string;
+    emptyState: string;
     statuses: {
       active: string;
       planned: string;
@@ -259,6 +261,8 @@ export interface TranslationDictionary {
     generalTitle: string;
     projectNameLabel: string;
     prefixLabel: string;
+    descriptionLabel: string;
+    colorLabel: string;
     saveButton: string;
     savedMessage: string;
     membersTitle: string;
@@ -267,6 +271,11 @@ export interface TranslationDictionary {
     removeMemberAria: string;
     ownerTag: string;
     emptyMembers: string;
+    dangerTitle: string;
+    dangerDescription: string;
+    deleteButton: string;
+    deleteConfirmButton: string;
+    cancelDeleteButton: string;
     roles: {
       admin: string;
       developer: string;

@@ -4,6 +4,7 @@ import { Sidebar } from '@/components/organisms/Sidebar';
 import { Topbar } from '@/components/organisms/Topbar';
 import { useAuthStore } from '@/store/auth.store';
 import { useProjectsStore } from '@/store/projects.store';
+import { useSprintsStore } from '@/store/sprints.store';
 
 interface AppShellProps {
   sectionTitle: string;
@@ -35,6 +36,8 @@ export function AppShell({
   } = useProjectsStore();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
+  const sprints = useSprintsStore((s) => s.sprints);
+  const fetchSprints = useSprintsStore((s) => s.fetchSprints);
 
   useEffect(() => {
     void fetchProjects();
@@ -43,6 +46,14 @@ export function AppShell({
   const activeProject =
     projects.find((project) => project.id === activeProjectId) ?? projects[0];
   const projectName = activeProject?.name ?? 'DevBoard Core';
+
+  useEffect(() => {
+    if (activeProject?.id) {
+      void fetchSprints(activeProject.id);
+    }
+  }, [activeProject?.id, fetchSprints]);
+
+  const activeSprint = sprints.find((s) => s.status === 'active');
 
   const handleLogout = () => {
     logout();
@@ -56,6 +67,8 @@ export function AppShell({
         projects={projects}
         activeProjectId={activeProject?.id}
         onSelectProject={selectProject}
+        activeSprintName={activeSprint?.name ?? null}
+        activeSprintSub={activeSprint?.dateRange ?? null}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">

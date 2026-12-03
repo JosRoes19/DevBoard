@@ -20,7 +20,16 @@ interface ProjectsState {
   fetchProjects: () => Promise<void>;
   selectProject: (projectId: string) => void;
   createProject: (payload: CreateProjectPayload) => ProjectSummary;
-  updateProject: (projectId: string, payload: { name: string; key: string }) => Promise<void>;
+  updateProject: (
+    projectId: string,
+    payload: {
+      name: string;
+      key: string;
+      description?: string;
+      accentColor?: ProjectSummary['accentColor'];
+    },
+  ) => Promise<void>;
+  deleteProject: (projectId: string) => Promise<void>;
   addProjectMember: (
     projectId: string,
     payload: { email: string; role: 'ADMIN' | 'DEVELOPER' },
@@ -205,6 +214,12 @@ export const useProjectsStore = create<ProjectsState>((set, get) => ({
               ...project,
               name: payload.name.trim() || project.name,
               key: payload.key.trim().toUpperCase() || project.key,
+              ...(payload.description !== undefined
+                ? { description: payload.description.trim() }
+                : {}),
+              ...(payload.accentColor !== undefined
+                ? { accentColor: payload.accentColor }
+                : {}),
             }
           : project,
       ),
@@ -217,6 +232,12 @@ export const useProjectsStore = create<ProjectsState>((set, get) => ({
           body: {
             name: payload.name.trim(),
             key: payload.key.trim().toUpperCase(),
+            ...(payload.description !== undefined
+              ? { description: payload.description.trim() }
+              : {}),
+            ...(payload.accentColor !== undefined
+              ? { accentColor: payload.accentColor }
+              : {}),
           },
         });
       } catch (err) {
@@ -224,6 +245,25 @@ export const useProjectsStore = create<ProjectsState>((set, get) => ({
         throw err;
       }
     }
+  },
+
+  deleteProject: async (projectId) => {
+    if (localStorage.getItem('devboard_token')) {
+      await apiRequest(`/projects/${projectId}`, {
+        method: 'DELETE',
+      });
+    }
+    set((state) => {
+      const remaining = state.projects.filter((p) => p.id !== projectId);
+      const nextActive =
+        state.activeProjectId === projectId
+          ? (remaining[0]?.id ?? '')
+          : state.activeProjectId;
+      return {
+        projects: remaining,
+        activeProjectId: nextActive,
+      };
+    });
   },
 
   addProjectMember: async (projectId, payload) => {

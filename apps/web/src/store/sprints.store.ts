@@ -83,8 +83,11 @@ const INITIAL_SPRINTS: SprintItem[] = [
   },
 ];
 
+const hasStoredSession =
+  typeof window !== 'undefined' && Boolean(localStorage.getItem('devboard_token'));
+
 export const useSprintsStore = create<SprintsState>((set, get) => ({
-  sprints: INITIAL_SPRINTS,
+  sprints: hasStoredSession ? [] : INITIAL_SPRINTS,
 
   fetchSprints: async (projectId) => {
     if (!localStorage.getItem('devboard_token') || !projectId) return;

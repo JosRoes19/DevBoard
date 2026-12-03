@@ -24,8 +24,8 @@ describe('SprintsPage', () => {
       screen.getByRole('heading', { name: 'Gestión de Ciclos' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText('Sprint 14 — Kanban & Drag/Drop'),
-    ).toBeInTheDocument();
+      screen.getAllByText('Sprint 14 — Kanban & Drag/Drop').length,
+    ).toBeGreaterThanOrEqual(1);
     expect(
       screen.getByRole('button', { name: 'Cerrar ciclo' }),
     ).toBeInTheDocument();

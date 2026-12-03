@@ -13,7 +13,6 @@ import {
   Settings,
   Zap,
 } from 'lucide-react';
-import { Badge } from '@/components/atoms/Badge';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
 import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/lib/cn';
@@ -29,6 +28,8 @@ interface SidebarProps {
   projects?: ReadonlyArray<SidebarProjectOption>;
   activeProjectId?: string;
   onSelectProject?: (projectId: string) => void;
+  activeSprintName?: string | null;
+  activeSprintSub?: string | null;
 }
 
 export function Sidebar({
@@ -36,6 +37,8 @@ export function Sidebar({
   projects = [],
   activeProjectId,
   onSelectProject,
+  activeSprintName,
+  activeSprintSub,
 }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
@@ -70,7 +73,7 @@ export function Sidebar({
     { to: '/projects', label: t.nav.projects, icon: FolderKanban },
     { to: '/board', label: t.nav.board, icon: LayoutGrid },
     { to: '/backlog', label: t.nav.backlog, icon: List },
-    { to: '/sprints', label: t.nav.sprints, icon: RefreshCw, badge: '14' },
+    { to: '/sprints', label: t.nav.sprints, icon: RefreshCw },
     { to: '/reports', label: t.nav.reports, icon: PieChart },
     { to: '/settings', label: t.nav.settings, icon: Settings },
   ] as const;
@@ -201,7 +204,6 @@ export function Sidebar({
       <nav className="flex flex-1 flex-col gap-[4px]">
         {navItems.map((item) => {
           const Icon = item.icon;
-          const badge = 'badge' in item ? item.badge : undefined;
           return (
             <NavLink
               key={item.to}
@@ -218,19 +220,16 @@ export function Sidebar({
               }
             >
               {({ isActive }) => (
-                <>
-                  <span className="flex items-center gap-[10px]">
-                    <Icon
-                      className={cn(
-                        'size-[15px] shrink-0',
-                        isActive ? 'text-[#6366f1]' : 'text-[#94a3b8]',
-                      )}
-                      aria-hidden="true"
-                    />
-                    {!collapsed && <span>{item.label}</span>}
-                  </span>
-                  {!collapsed && badge && <Badge variant="indigo">{badge}</Badge>}
-                </>
+                <span className="flex items-center gap-[10px]">
+                  <Icon
+                    className={cn(
+                      'size-[15px] shrink-0',
+                      isActive ? 'text-[#6366f1]' : 'text-[#94a3b8]',
+                    )}
+                    aria-hidden="true"
+                  />
+                  {!collapsed && <span>{item.label}</span>}
+                </span>
               )}
             </NavLink>
           );
@@ -240,14 +239,22 @@ export function Sidebar({
       {!collapsed && (
         <div className="flex flex-col gap-[8px] rounded-[10px] border border-white/[0.07] bg-[#1e293b]/70 p-[13px]">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-[#f8fafc]">
-              {t.nav.sprintActive}
+            <span className="truncate text-[11px] font-semibold text-[#f8fafc]">
+              {activeSprintName || t.nav.noActiveSprint}
             </span>
           </div>
-          <span className="text-[11px] text-[#94a3b8]">{t.nav.sprintDaysLeft}</span>
-          <div className="h-[5px] w-full overflow-hidden rounded-full bg-[#334155]/60">
-            <div className="h-full w-[65%] rounded-full bg-[#6366f1]" />
-          </div>
+          {activeSprintName ? (
+            <>
+              <span className="text-[11px] text-[#94a3b8]">
+                {activeSprintSub || t.nav.sprintDaysLeft}
+              </span>
+              <div className="h-[5px] w-full overflow-hidden rounded-full bg-[#334155]/60">
+                <div className="h-full w-[65%] rounded-full bg-[#6366f1]" />
+              </div>
+            </>
+          ) : (
+            <span className="text-[11px] text-[#64748b]">—</span>
+          )}
         </div>
       )}
     </aside>

@@ -79,6 +79,7 @@ export const en: TranslationDictionary = {
     settings: 'Settings',
     sprintActive: 'Sprint 14 · Active',
     sprintDaysLeft: '5 days left · 65%',
+    noActiveSprint: 'No active sprint',
     switchProjectAria: 'Switch project',
     viewAllProjects: 'View all projects',
     noProjects: 'No projects',
@@ -212,6 +213,7 @@ export const en: TranslationDictionary = {
   sprints: {
     title: 'Sprints Management',
     createButton: 'Create sprint',
+    emptyState: 'No sprints in this project yet. Create one to get started.',
     statuses: {
       active: 'Active',
       planned: 'Planned',
@@ -261,6 +263,8 @@ export const en: TranslationDictionary = {
     generalTitle: 'General Information',
     projectNameLabel: 'Project name',
     prefixLabel: 'ID Prefix',
+    descriptionLabel: 'Description',
+    colorLabel: 'Accent color',
     saveButton: 'Save changes',
     savedMessage: 'Changes saved',
     membersTitle: 'Members & Roles',
@@ -269,6 +273,12 @@ export const en: TranslationDictionary = {
     removeMemberAria: 'Remove member',
     ownerTag: 'Owner',
     emptyMembers: 'No members in this project yet.',
+    dangerTitle: 'Danger Zone',
+    dangerDescription:
+      'Deleting this project will permanently remove all its sprints, tasks, and comments.',
+    deleteButton: 'Delete project',
+    deleteConfirmButton: 'Yes, permanently delete',
+    cancelDeleteButton: 'Cancel',
     roles: {
       admin: 'Admin',
       developer: 'Developer',

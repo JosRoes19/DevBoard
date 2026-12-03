@@ -45,22 +45,28 @@ export function SprintsPage() {
         </div>
 
         <div className="flex flex-col gap-[14px]">
-          {filteredSprints.map((sprint) => (
-            <SprintCard
-              key={sprint.id}
-              sprint={sprint}
-              onStart={startSprint}
-              onClose={closeSprint}
-              onViewSummary={() => navigate('/reports')}
-            />
-          ))}
+          {filteredSprints.length === 0 ? (
+            <div className="rounded-[12px] border border-white/[0.07] bg-[#1e293b]/50 px-[20px] py-[28px] text-center text-[13px] text-[#94a3b8]">
+              {t.sprints.emptyState}
+            </div>
+          ) : (
+            filteredSprints.map((sprint) => (
+              <SprintCard
+                key={sprint.id}
+                sprint={sprint}
+                onStart={startSprint}
+                onClose={closeSprint}
+                onViewSummary={() => navigate('/reports')}
+              />
+            ))
+          )}
         </div>
       </div>
 
       <CreateSprintModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        onSubmit={createSprint}
+        onSubmit={(payload) => createSprint(payload, activeProjectId)}
       />
     </AppShell>
   );
