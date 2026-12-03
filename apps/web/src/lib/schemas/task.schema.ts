@@ -13,7 +13,7 @@ export function createTaskSchema(t: TranslationDictionary) {
       .string()
       .trim()
       .max(2000, t.taskModal.validation.descriptionMax),
-    status: z.enum(['todo', 'in_progress', 'done']),
+    status: z.enum(['todo', 'in_progress', 'in_review', 'done']),
     priority: z.enum(['Alta', 'Media', 'Baja']),
     tag: z.enum([
       'Feature',

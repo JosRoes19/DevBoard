@@ -65,6 +65,11 @@ export function BoardPage() {
       title: t.board.columns.in_progress,
       dotColorClass: 'bg-[#6366f1]',
     },
+    {
+      status: 'in_review',
+      title: t.board.columns.in_review,
+      dotColorClass: 'bg-[#f59e0b]',
+    },
     { status: 'done', title: t.board.columns.done, dotColorClass: 'bg-[#10b981]' },
   ];
 
@@ -105,6 +110,7 @@ export function BoardPage() {
     const grouped: Record<TaskStatus, TaskItem[]> = {
       todo: [],
       in_progress: [],
+      in_review: [],
       done: [],
     };
     for (const task of filteredTasks) {
@@ -216,7 +222,7 @@ export function BoardPage() {
           onDragOver={handleDragOver}
           onDragEnd={handleDragEnd}
         >
-          <div className="grid grid-cols-1 gap-[20px] lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-[14px] md:grid-cols-2 xl:grid-cols-4">
             {columns.map((column) => (
               <KanbanColumn
                 key={column.status}

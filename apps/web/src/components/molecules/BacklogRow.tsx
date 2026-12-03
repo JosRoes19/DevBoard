@@ -13,6 +13,7 @@ interface BacklogRowProps {
 const statusDotClasses: Record<TaskStatus, string> = {
   todo: 'bg-[#64748b]',
   in_progress: 'bg-[#6366f1]',
+  in_review: 'bg-[#f59e0b]',
   done: 'bg-[#10b981]',
 };
 

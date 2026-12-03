@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { AvatarColor } from '@/components/atoms/Avatar';
 import { apiRequest } from '@/lib/api';
 
-export type TaskStatus = 'todo' | 'in_progress' | 'done';
+export type TaskStatus = 'todo' | 'in_progress' | 'in_review' | 'done';
 export type TaskPriority = 'Alta' | 'Media' | 'Baja';
 export type TaskTag =
   | 'Feature'
@@ -100,7 +100,7 @@ interface ApiTaskDto {
   projectId: string;
   title: string;
   description: string;
-  status: 'TODO' | 'IN_PROGRESS' | 'DONE';
+  status: 'TODO' | 'IN_PROGRESS' | 'IN_REVIEW' | 'DONE';
   priority: 'LOW' | 'MEDIUM' | 'HIGH';
   tags: string[];
   sprint?: { name: string } | null;
@@ -114,12 +114,14 @@ interface ApiTaskDto {
 const API_TO_LOCAL_STATUS: Record<ApiTaskDto['status'], TaskStatus> = {
   TODO: 'todo',
   IN_PROGRESS: 'in_progress',
+  IN_REVIEW: 'in_review',
   DONE: 'done',
 };
 
 const LOCAL_TO_API_STATUS: Record<TaskStatus, ApiTaskDto['status']> = {
   todo: 'TODO',
   in_progress: 'IN_PROGRESS',
+  in_review: 'IN_REVIEW',
   done: 'DONE',
 };
 
