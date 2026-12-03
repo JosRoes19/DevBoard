@@ -51,6 +51,7 @@ model Project {
   name        String
   key         String   @unique
   description String   @default("")
+  accentColor String   @default("indigo")
   taskCounter Int      @default(0)
   ownerId     String
   createdAt   DateTime @default(now())

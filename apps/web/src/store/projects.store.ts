@@ -34,6 +34,7 @@ interface ApiProjectDto {
   key: string;
   name: string;
   description: string;
+  accentColor?: string;
   ownerId?: string;
   members?: ProjectMemberSummary[];
   sprints?: Array<{ name: string; status: string }>;
@@ -41,6 +42,10 @@ interface ApiProjectDto {
 }
 
 const ACCENTS: ProjectSummary['accentColor'][] = ['indigo', 'emerald', 'amber'];
+
+function isAccentColor(val?: string): val is ProjectSummary['accentColor'] {
+  return val === 'indigo' || val === 'emerald' || val === 'amber';
+}
 
 function mapApiProject(dto: ApiProjectDto, idx: number): ProjectSummary {
   const activeSprint = dto.sprints?.[0];
@@ -51,7 +56,9 @@ function mapApiProject(dto: ApiProjectDto, idx: number): ProjectSummary {
     description: dto.description,
     taskCount: dto._count?.tasks ?? 0,
     sprintLabel: activeSprint ? `${activeSprint.name} · Activo` : 'Backlog',
-    accentColor: ACCENTS[idx % ACCENTS.length] ?? 'indigo',
+    accentColor: isAccentColor(dto.accentColor)
+      ? dto.accentColor
+      : (ACCENTS[idx % ACCENTS.length] ?? 'indigo'),
     ownerInitials: dto.key.slice(0, 2),
     ownerId: dto.ownerId,
     members: dto.members ?? [],
@@ -168,6 +175,7 @@ export const useProjectsStore = create<ProjectsState>((set, get) => ({
           name: payload.name,
           key: payload.key.toUpperCase(),
           description: payload.description,
+          accentColor: payload.accentColor,
         },
       })
         .then(({ project }) => {

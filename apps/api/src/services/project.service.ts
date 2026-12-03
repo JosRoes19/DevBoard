@@ -36,7 +36,7 @@ export const projectService = {
 
   async create(
     userId: string,
-    input: { name: string; key: string; description?: string },
+    input: { name: string; key: string; description?: string; accentColor?: string },
   ) {
     const normalizedKey = input.key.trim().toUpperCase();
     const existing = await projectRepository.findByKey(normalizedKey);
@@ -48,6 +48,7 @@ export const projectService = {
       name: input.name.trim(),
       key: normalizedKey,
       description: input.description?.trim() ?? '',
+      accentColor: input.accentColor ?? 'indigo',
       ownerId: userId,
     });
   },
@@ -55,13 +56,14 @@ export const projectService = {
   async update(
     projectId: string,
     userId: string,
-    input: { name?: string; key?: string; description?: string },
+    input: { name?: string; key?: string; description?: string; accentColor?: string },
   ) {
     await requireProjectAdmin(projectId, userId);
-    const data: { name?: string; key?: string; description?: string } = {};
+    const data: { name?: string; key?: string; description?: string; accentColor?: string } = {};
 
     if (input.name !== undefined) data.name = input.name.trim();
     if (input.description !== undefined) data.description = input.description.trim();
+    if (input.accentColor !== undefined) data.accentColor = input.accentColor;
     if (input.key !== undefined) {
       const normalizedKey = input.key.trim().toUpperCase();
       const existing = await projectRepository.findByKey(normalizedKey);
