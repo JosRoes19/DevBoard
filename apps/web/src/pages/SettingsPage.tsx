@@ -8,6 +8,7 @@ import type { ProjectSummary } from '@/components/molecules/ProjectCard';
 import { AppShell } from '@/components/templates/AppShell';
 import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/lib/cn';
+import { useAuthStore } from '@/store/auth.store';
 import { useProjectsStore } from '@/store/projects.store';
 
 function getMemberInitials(name: string): string {
@@ -265,6 +266,13 @@ export function SettingsPage() {
   const customRoles = activeProject?.customRoles ?? [];
   const groups = activeProject?.groups ?? [];
 
+  const currentUser = useAuthStore((s) => s.user);
+  const currentMembership = members.find((m) => m.userId === currentUser?.id);
+  const isOwner = Boolean(
+    !currentUser || (activeProject && activeProject.ownerId === currentUser.id),
+  );
+  const isAdmin = isOwner || currentMembership?.role === 'ADMIN';
+
   return (
     <AppShell
       sectionTitle={t.nav.settings}
@@ -301,12 +309,13 @@ export function SettingsPage() {
             <input
               id="settings-project-name"
               type="text"
+              disabled={!isAdmin}
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
                 if (saved) setSaved(false);
               }}
-              className="h-[36px] w-full rounded-[8px] border border-white/[0.07] bg-[#0f172a] px-[12px] text-[13px] font-medium text-[#f8fafc] focus:border-[#6366f1] focus:outline-none sm:w-[320px]"
+              className="h-[36px] w-full rounded-[8px] border border-white/[0.07] bg-[#0f172a] px-[12px] text-[13px] font-medium text-[#f8fafc] focus:border-[#6366f1] focus:outline-none disabled:opacity-60 sm:w-[320px]"
             />
           </div>
 
@@ -320,13 +329,14 @@ export function SettingsPage() {
             <input
               id="settings-project-prefix"
               type="text"
+              disabled={!isAdmin}
               maxLength={5}
               value={prefix}
               onChange={(e) => {
                 setPrefix(e.target.value.toUpperCase());
                 if (saved) setSaved(false);
               }}
-              className="h-[36px] w-full rounded-[8px] border border-white/[0.07] bg-[#0f172a] px-[12px] text-[13px] font-medium text-[#f8fafc] focus:border-[#6366f1] focus:outline-none sm:w-[320px]"
+              className="h-[36px] w-full rounded-[8px] border border-white/[0.07] bg-[#0f172a] px-[12px] text-[13px] font-medium text-[#f8fafc] focus:border-[#6366f1] focus:outline-none disabled:opacity-60 sm:w-[320px]"
             />
           </div>
 
@@ -340,13 +350,14 @@ export function SettingsPage() {
             <textarea
               id="settings-project-description"
               rows={2}
+              disabled={!isAdmin}
               maxLength={500}
               value={description}
               onChange={(e) => {
                 setDescription(e.target.value);
                 if (saved) setSaved(false);
               }}
-              className="w-full rounded-[8px] border border-white/[0.07] bg-[#0f172a] px-[12px] py-[8px] text-[13px] font-medium text-[#f8fafc] focus:border-[#6366f1] focus:outline-none sm:w-[320px]"
+              className="w-full rounded-[8px] border border-white/[0.07] bg-[#0f172a] px-[12px] py-[8px] text-[13px] font-medium text-[#f8fafc] focus:border-[#6366f1] focus:outline-none disabled:opacity-60 sm:w-[320px]"
             />
           </div>
 
@@ -361,12 +372,14 @@ export function SettingsPage() {
                   <button
                     key={color}
                     type="button"
+                    disabled={!isAdmin}
                     onClick={() => {
                       setAccentColor(color);
                       if (saved) setSaved(false);
                     }}
                     className={cn(
-                      'flex flex-1 items-center justify-center gap-[6px] rounded-[8px] border py-[7px] text-[12px] font-medium transition-colors cursor-pointer',
+                      'flex flex-1 items-center justify-center gap-[6px] rounded-[8px] border py-[7px] text-[12px] font-medium transition-colors disabled:opacity-60',
+                      isAdmin ? 'cursor-pointer' : 'cursor-default',
                       selected
                         ? 'border-[#6366f1] bg-[#0f172a] text-[#f8fafc]'
                         : 'border-white/[0.07] bg-[#0f172a]/50 text-[#94a3b8] hover:text-[#f8fafc]',
@@ -380,17 +393,19 @@ export function SettingsPage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-[12px] pt-[4px]">
-            {saved && (
-              <span className="inline-flex items-center gap-[4px] text-[12px] font-medium text-[#10b981]">
-                <Check className="size-[13px]" aria-hidden="true" />
-                {t.settings.savedMessage}
-              </span>
-            )}
-            <Button type="submit" size="sm" isLoading={saving}>
-              {t.settings.saveButton}
-            </Button>
-          </div>
+          {isAdmin && (
+            <div className="flex items-center justify-end gap-[12px] pt-[4px]">
+              {saved && (
+                <span className="inline-flex items-center gap-[4px] text-[12px] font-medium text-[#10b981]">
+                  <Check className="size-[13px]" aria-hidden="true" />
+                  {t.settings.savedMessage}
+                </span>
+              )}
+              <Button type="submit" size="sm" isLoading={saving}>
+                {t.settings.saveButton}
+              </Button>
+            </div>
+          )}
         </form>
 
         <section
@@ -411,32 +426,34 @@ export function SettingsPage() {
             </div>
           )}
 
-          <form
-            onSubmit={handleInviteSubmit}
-            className="flex flex-col gap-[10px] sm:flex-row sm:items-center"
-          >
-            <input
-              type="email"
-              value={inviteEmail}
-              onChange={(e) => setInviteEmail(e.target.value)}
-              placeholder={t.settings.inviteEmailPlaceholder}
-              aria-label={t.settings.inviteEmailPlaceholder}
-              className="h-[36px] flex-1 rounded-[8px] border border-white/[0.07] bg-[#0f172a] px-[12px] text-[13px] font-medium text-[#f8fafc] placeholder:text-[#64748b] focus:border-[#6366f1] focus:outline-none"
-            />
-            <select
-              value={inviteRole}
-              onChange={(e) => setInviteRole(e.target.value as 'ADMIN' | 'DEVELOPER')}
-              aria-label={t.settings.membersTitle}
-              className="h-[36px] rounded-[8px] border border-white/[0.07] bg-[#0f172a] px-[10px] text-[12px] font-medium text-[#f8fafc] focus:border-[#6366f1] focus:outline-none"
+          {isAdmin && (
+            <form
+              onSubmit={handleInviteSubmit}
+              className="flex flex-col gap-[10px] sm:flex-row sm:items-center"
             >
-              <option value="DEVELOPER">{t.settings.roles.developer}</option>
-              <option value="ADMIN">{t.settings.roles.admin}</option>
-            </select>
-            <Button type="submit" size="sm" isLoading={memberLoading}>
-              <UserPlus className="size-[13px]" aria-hidden="true" />
-              {t.settings.addMemberButton}
-            </Button>
-          </form>
+              <input
+                type="email"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                placeholder={t.settings.inviteEmailPlaceholder}
+                aria-label={t.settings.inviteEmailPlaceholder}
+                className="h-[36px] flex-1 rounded-[8px] border border-white/[0.07] bg-[#0f172a] px-[12px] text-[13px] font-medium text-[#f8fafc] placeholder:text-[#64748b] focus:border-[#6366f1] focus:outline-none"
+              />
+              <select
+                value={inviteRole}
+                onChange={(e) => setInviteRole(e.target.value as 'ADMIN' | 'DEVELOPER')}
+                aria-label={t.settings.membersTitle}
+                className="h-[36px] rounded-[8px] border border-white/[0.07] bg-[#0f172a] px-[10px] text-[12px] font-medium text-[#f8fafc] focus:border-[#6366f1] focus:outline-none"
+              >
+                <option value="DEVELOPER">{t.settings.roles.developer}</option>
+                <option value="ADMIN">{t.settings.roles.admin}</option>
+              </select>
+              <Button type="submit" size="sm" isLoading={memberLoading}>
+                <UserPlus className="size-[13px]" aria-hidden="true" />
+                {t.settings.addMemberButton}
+              </Button>
+            </form>
+          )}
 
           {members.length === 0 ? (
             <p className="text-[12px] text-[#94a3b8]">{t.settings.emptyMembers}</p>
@@ -446,7 +463,7 @@ export function SettingsPage() {
                 const roleKey = member.role === 'ADMIN' ? 'admin' : 'developer';
                 const badgeVariant: BadgeVariant =
                   member.role === 'ADMIN' ? 'indigo' : 'emerald';
-                const isOwner = activeProject?.ownerId === member.userId;
+                const isMemberOwner = activeProject?.ownerId === member.userId;
 
                 return (
                   <div
@@ -471,13 +488,13 @@ export function SettingsPage() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-[8px]">
-                      {isOwner && (
+                      {isMemberOwner && (
                         <Badge variant="amber">{t.settings.ownerTag}</Badge>
                       )}
                       <Badge variant={badgeVariant}>
                         {t.settings.roles[roleKey]}
                       </Badge>
-                      {customRoles.length > 0 && (
+                      {isAdmin && customRoles.length > 0 ? (
                         <select
                           value={member.customRole?.id ?? ''}
                           onChange={(e) =>
@@ -496,8 +513,14 @@ export function SettingsPage() {
                             </option>
                           ))}
                         </select>
+                      ) : (
+                        member.customRole && (
+                          <Badge variant={mapBadgeVariant(member.customRole.color)}>
+                            {member.customRole.name}
+                          </Badge>
+                        )
                       )}
-                      {!isOwner && (
+                      {isAdmin && !isMemberOwner && (
                         <button
                           type="button"
                           onClick={() => void handleRemoveMember(member.userId)}
@@ -536,35 +559,37 @@ export function SettingsPage() {
             </div>
           )}
 
-          <form
-            onSubmit={handleCreateRole}
-            className="flex flex-col gap-[10px] sm:flex-row sm:items-center"
-          >
-            <input
-              type="text"
-              value={newRoleName}
-              onChange={(e) => setNewRoleName(e.target.value)}
-              placeholder={t.settings.customRolePlaceholder}
-              aria-label={t.settings.customRolePlaceholder}
-              maxLength={40}
-              className="h-[36px] flex-1 rounded-[8px] border border-white/[0.07] bg-[#0f172a] px-[12px] text-[13px] font-medium text-[#f8fafc] placeholder:text-[#64748b] focus:border-[#6366f1] focus:outline-none"
-            />
-            <select
-              value={newRoleColor}
-              onChange={(e) => setNewRoleColor(e.target.value as RoleOrGroupColor)}
-              aria-label={t.settings.colorLabel}
-              className="h-[36px] rounded-[8px] border border-white/[0.07] bg-[#0f172a] px-[10px] text-[12px] font-medium text-[#f8fafc] focus:border-[#6366f1] focus:outline-none"
+          {isAdmin && (
+            <form
+              onSubmit={handleCreateRole}
+              className="flex flex-col gap-[10px] sm:flex-row sm:items-center"
             >
-              <option value="indigo">{t.projects.colors.indigo}</option>
-              <option value="emerald">{t.projects.colors.emerald}</option>
-              <option value="amber">{t.projects.colors.amber}</option>
-              <option value="neutral">Neutral</option>
-            </select>
-            <Button type="submit" size="sm" isLoading={roleLoading}>
-              <Plus className="size-[13px]" aria-hidden="true" />
-              {t.settings.addRoleButton}
-            </Button>
-          </form>
+              <input
+                type="text"
+                value={newRoleName}
+                onChange={(e) => setNewRoleName(e.target.value)}
+                placeholder={t.settings.customRolePlaceholder}
+                aria-label={t.settings.customRolePlaceholder}
+                maxLength={40}
+                className="h-[36px] flex-1 rounded-[8px] border border-white/[0.07] bg-[#0f172a] px-[12px] text-[13px] font-medium text-[#f8fafc] placeholder:text-[#64748b] focus:border-[#6366f1] focus:outline-none"
+              />
+              <select
+                value={newRoleColor}
+                onChange={(e) => setNewRoleColor(e.target.value as RoleOrGroupColor)}
+                aria-label={t.settings.colorLabel}
+                className="h-[36px] rounded-[8px] border border-white/[0.07] bg-[#0f172a] px-[10px] text-[12px] font-medium text-[#f8fafc] focus:border-[#6366f1] focus:outline-none"
+              >
+                <option value="indigo">{t.projects.colors.indigo}</option>
+                <option value="emerald">{t.projects.colors.emerald}</option>
+                <option value="amber">{t.projects.colors.amber}</option>
+                <option value="neutral">Neutral</option>
+              </select>
+              <Button type="submit" size="sm" isLoading={roleLoading}>
+                <Plus className="size-[13px]" aria-hidden="true" />
+                {t.settings.addRoleButton}
+              </Button>
+            </form>
+          )}
 
           {customRoles.length === 0 ? (
             <p className="text-[12px] text-[#94a3b8]">{t.settings.noCustomRoles}</p>
@@ -576,14 +601,16 @@ export function SettingsPage() {
                   className="inline-flex items-center gap-[6px] rounded-[8px] border border-white/[0.08] bg-[#0f172a]/70 px-[10px] py-[5px]"
                 >
                   <Badge variant={mapBadgeVariant(role.color)}>{role.name}</Badge>
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteRole(role.id)}
-                    aria-label={`${t.settings.removeMemberAria} ${role.name}`}
-                    className="rounded-[4px] p-[2px] text-[#94a3b8] transition-colors hover:text-[#ef4444] cursor-pointer"
-                  >
-                    <X className="size-[12px]" aria-hidden="true" />
-                  </button>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteRole(role.id)}
+                      aria-label={`${t.settings.removeMemberAria} ${role.name}`}
+                      className="rounded-[4px] p-[2px] text-[#94a3b8] transition-colors hover:text-[#ef4444] cursor-pointer"
+                    >
+                      <X className="size-[12px]" aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
@@ -611,35 +638,37 @@ export function SettingsPage() {
             </div>
           )}
 
-          <form
-            onSubmit={handleCreateGroup}
-            className="flex flex-col gap-[10px] sm:flex-row sm:items-center"
-          >
-            <input
-              type="text"
-              value={newGroupName}
-              onChange={(e) => setNewGroupName(e.target.value)}
-              placeholder={t.settings.groupPlaceholder}
-              aria-label={t.settings.groupPlaceholder}
-              maxLength={40}
-              className="h-[36px] flex-1 rounded-[8px] border border-white/[0.07] bg-[#0f172a] px-[12px] text-[13px] font-medium text-[#f8fafc] placeholder:text-[#64748b] focus:border-[#6366f1] focus:outline-none"
-            />
-            <select
-              value={newGroupColor}
-              onChange={(e) => setNewGroupColor(e.target.value as RoleOrGroupColor)}
-              aria-label={t.settings.colorLabel}
-              className="h-[36px] rounded-[8px] border border-white/[0.07] bg-[#0f172a] px-[10px] text-[12px] font-medium text-[#f8fafc] focus:border-[#6366f1] focus:outline-none"
+          {isAdmin && (
+            <form
+              onSubmit={handleCreateGroup}
+              className="flex flex-col gap-[10px] sm:flex-row sm:items-center"
             >
-              <option value="indigo">{t.projects.colors.indigo}</option>
-              <option value="emerald">{t.projects.colors.emerald}</option>
-              <option value="amber">{t.projects.colors.amber}</option>
-              <option value="neutral">Neutral</option>
-            </select>
-            <Button type="submit" size="sm" isLoading={groupLoading}>
-              <Plus className="size-[13px]" aria-hidden="true" />
-              {t.settings.addGroupButton}
-            </Button>
-          </form>
+              <input
+                type="text"
+                value={newGroupName}
+                onChange={(e) => setNewGroupName(e.target.value)}
+                placeholder={t.settings.groupPlaceholder}
+                aria-label={t.settings.groupPlaceholder}
+                maxLength={40}
+                className="h-[36px] flex-1 rounded-[8px] border border-white/[0.07] bg-[#0f172a] px-[12px] text-[13px] font-medium text-[#f8fafc] placeholder:text-[#64748b] focus:border-[#6366f1] focus:outline-none"
+              />
+              <select
+                value={newGroupColor}
+                onChange={(e) => setNewGroupColor(e.target.value as RoleOrGroupColor)}
+                aria-label={t.settings.colorLabel}
+                className="h-[36px] rounded-[8px] border border-white/[0.07] bg-[#0f172a] px-[10px] text-[12px] font-medium text-[#f8fafc] focus:border-[#6366f1] focus:outline-none"
+              >
+                <option value="indigo">{t.projects.colors.indigo}</option>
+                <option value="emerald">{t.projects.colors.emerald}</option>
+                <option value="amber">{t.projects.colors.amber}</option>
+                <option value="neutral">Neutral</option>
+              </select>
+              <Button type="submit" size="sm" isLoading={groupLoading}>
+                <Plus className="size-[13px]" aria-hidden="true" />
+                {t.settings.addGroupButton}
+              </Button>
+            </form>
+          )}
 
           {groups.length === 0 ? (
             <p className="text-[12px] text-[#94a3b8]">{t.settings.noGroups}</p>
@@ -656,14 +685,16 @@ export function SettingsPage() {
                   >
                     <div className="flex items-center justify-between gap-[8px]">
                       <Badge variant={mapBadgeVariant(group.color)}>{group.name}</Badge>
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteGroup(group.id)}
-                        aria-label={`${t.settings.removeMemberAria} ${group.name}`}
-                        className="rounded-[6px] p-[4px] text-[#94a3b8] transition-colors hover:bg-[#ef4444]/10 hover:text-[#ef4444] cursor-pointer"
-                      >
-                        <Trash2 className="size-[13px]" aria-hidden="true" />
-                      </button>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteGroup(group.id)}
+                          aria-label={`${t.settings.removeMemberAria} ${group.name}`}
+                          className="rounded-[6px] p-[4px] text-[#94a3b8] transition-colors hover:bg-[#ef4444]/10 hover:text-[#ef4444] cursor-pointer"
+                        >
+                          <Trash2 className="size-[13px]" aria-hidden="true" />
+                        </button>
+                      )}
                     </div>
 
                     {group.members.length === 0 ? (
@@ -678,22 +709,24 @@ export function SettingsPage() {
                             className="inline-flex items-center gap-[6px] rounded-[6px] border border-white/[0.07] bg-[#1e293b] px-[8px] py-[4px] text-[11px] font-medium text-[#e2e8f0]"
                           >
                             <span>{gm.user.name}</span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                void handleRemoveMemberFromGroup(group.id, gm.userId)
-                              }
-                              aria-label={`${t.settings.removeMemberAria} ${gm.user.name}`}
-                              className="text-[#94a3b8] hover:text-[#ef4444] cursor-pointer"
-                            >
-                              <X className="size-[11px]" aria-hidden="true" />
-                            </button>
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleRemoveMemberFromGroup(group.id, gm.userId)
+                                }
+                                aria-label={`${t.settings.removeMemberAria} ${gm.user.name}`}
+                                className="text-[#94a3b8] hover:text-[#ef4444] cursor-pointer"
+                              >
+                                <X className="size-[11px]" aria-hidden="true" />
+                              </button>
+                            )}
                           </span>
                         ))}
                       </div>
                     )}
 
-                    {availableMembers.length > 0 && (
+                    {isAdmin && availableMembers.length > 0 && (
                       <div className="flex items-center gap-[6px] pt-[2px]">
                         <select
                           value={groupSelectedUser[group.id] ?? ''}
@@ -729,7 +762,7 @@ export function SettingsPage() {
           )}
         </section>
 
-        {activeProject && (
+        {activeProject && isOwner && (
           <section
             aria-label={t.settings.dangerTitle}
             className="flex flex-col gap-[12px] rounded-[12px] border border-[#ef4444]/30 bg-[#ef4444]/[0.06] px-[20px] py-[18px]"
