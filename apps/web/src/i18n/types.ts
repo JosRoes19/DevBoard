@@ -138,6 +138,7 @@ export interface TranslationDictionary {
     columns: {
       todo: string;
       in_progress: string;
+      in_review: string;
       done: string;
     };
     addTaskInColumnAria: string;

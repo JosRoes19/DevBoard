@@ -8,7 +8,7 @@ const commentParams = z.object({ commentId: z.string().min(1) });
 
 const listQuerySchema = z.object({
   q: z.string().optional(),
-  status: z.enum(['TODO', 'IN_PROGRESS', 'DONE']).optional(),
+  status: z.enum(['TODO', 'IN_PROGRESS', 'IN_REVIEW', 'DONE']).optional(),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH']).optional(),
   sprintId: z.string().optional(),
 });
@@ -16,7 +16,7 @@ const listQuerySchema = z.object({
 const createTaskSchema = z.object({
   title: z.string().trim().min(2).max(160),
   description: z.string().max(10000).optional(),
-  status: z.enum(['TODO', 'IN_PROGRESS', 'DONE']).optional(),
+  status: z.enum(['TODO', 'IN_PROGRESS', 'IN_REVIEW', 'DONE']).optional(),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH']).optional(),
   tags: z.array(z.string().trim().min(1).max(24)).max(8).optional(),
   sprintId: z.string().nullable().optional(),
@@ -27,7 +27,7 @@ const createTaskSchema = z.object({
 const updateTaskSchema = createTaskSchema.partial();
 
 const moveTaskSchema = z.object({
-  status: z.enum(['TODO', 'IN_PROGRESS', 'DONE']),
+  status: z.enum(['TODO', 'IN_PROGRESS', 'IN_REVIEW', 'DONE']),
   position: z.number().finite(),
   sprintId: z.string().nullable().optional(),
 });

@@ -201,6 +201,7 @@ export const taskService = {
 
     const todoCount = tasks.filter((t) => t.status === 'TODO').length;
     const inProgressCount = tasks.filter((t) => t.status === 'IN_PROGRESS').length;
+    const inReviewCount = tasks.filter((t) => t.status === 'IN_REVIEW').length;
     const doneCount = tasks.filter((t) => t.status === 'DONE').length;
     const highPriorityOpen = tasks.filter(
       (t) => t.priority === 'HIGH' && t.status !== 'DONE',
@@ -214,6 +215,7 @@ export const taskService = {
       byStatus: {
         TODO: todoCount,
         IN_PROGRESS: inProgressCount,
+        IN_REVIEW: inReviewCount,
         DONE: doneCount,
       },
     };

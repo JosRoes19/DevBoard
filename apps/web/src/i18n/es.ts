@@ -140,6 +140,7 @@ export const es: TranslationDictionary = {
     columns: {
       todo: 'Por hacer',
       in_progress: 'En progreso',
+      in_review: 'En revisión',
       done: 'Completado',
     },
     addTaskInColumnAria: 'Agregar tarea en',

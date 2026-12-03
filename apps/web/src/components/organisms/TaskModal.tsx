@@ -112,6 +112,7 @@ export function TaskModal({
   const statusOptions: ReadonlyArray<{ value: TaskStatus; label: string }> = [
     { value: 'todo', label: t.board.columns.todo },
     { value: 'in_progress', label: t.board.columns.in_progress },
+    { value: 'in_review', label: t.board.columns.in_review },
     { value: 'done', label: t.board.columns.done },
   ];
 
