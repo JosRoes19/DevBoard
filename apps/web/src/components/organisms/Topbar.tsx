@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LogOut, Plus, Search, User } from 'lucide-react';
+import { LogOut, Menu, Plus, Search, User } from 'lucide-react';
 import { Avatar } from '@/components/atoms/Avatar';
 import { Button } from '@/components/atoms/Button';
 import { LanguageSwitcher } from '@/components/atoms/LanguageSwitcher';
@@ -16,6 +16,7 @@ interface TopbarProps {
   userEmail?: string;
   onProfileClick?: (() => void) | undefined;
   onLogoutClick?: (() => void) | undefined;
+  onMenuClick?: (() => void) | undefined;
 }
 
 export function Topbar({
@@ -29,6 +30,7 @@ export function Topbar({
   userEmail,
   onProfileClick,
   onLogoutClick,
+  onMenuClick,
 }: TopbarProps) {
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -55,16 +57,29 @@ export function Topbar({
   }, [menuOpen]);
 
   return (
-    <header className="flex h-[64px] w-full shrink-0 items-center justify-between border-b border-[#2a364a] bg-[#0f172a] px-[24px]">
-      <nav aria-label={t.topbar.breadcrumbAria} className="flex items-center gap-[8px]">
-        <span className="text-[13px] font-medium text-[#94a3b8]">{projectName}</span>
-        <span className="text-[12px] text-[#64748b]" aria-hidden="true">
-          &gt;
-        </span>
-        <span className="text-[13px] font-semibold text-[#f8fafc]">{sectionTitle}</span>
-      </nav>
+    <header className="flex h-[60px] w-full shrink-0 items-center justify-between gap-[8px] border-b border-[#2a364a] bg-[#0f172a] px-[12px] sm:h-[64px] sm:px-[24px]">
+      <div className="flex min-w-0 items-center gap-[8px]">
+        <button
+          type="button"
+          onClick={onMenuClick}
+          aria-label={t.nav.ariaLabel}
+          className="inline-flex shrink-0 rounded-[6px] p-[6px] text-[#94a3b8] transition-colors hover:bg-[#1e293b] hover:text-[#f8fafc] md:hidden cursor-pointer"
+        >
+          <Menu className="size-[18px]" aria-hidden="true" />
+        </button>
 
-      <div className="flex items-center gap-[12px]">
+        <nav aria-label={t.topbar.breadcrumbAria} className="flex min-w-0 items-center gap-[6px] sm:gap-[8px]">
+          <span className="hidden truncate text-[13px] font-medium text-[#94a3b8] sm:inline">
+            {projectName}
+          </span>
+          <span className="hidden text-[12px] text-[#64748b] sm:inline" aria-hidden="true">
+            &gt;
+          </span>
+          <span className="truncate text-[13px] font-semibold text-[#f8fafc]">{sectionTitle}</span>
+        </nav>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-[8px] sm:gap-[12px]">
         <label className="hidden h-[34px] w-[260px] items-center justify-between rounded-[8px] border border-[#334155] bg-[#1e293b] pl-[12px] pr-[10px] transition-colors focus-within:border-[#6366f1] md:flex">
           <span className="flex flex-1 items-center gap-[8px]">
             <Search className="size-[13px] shrink-0 text-[#94a3b8]" aria-hidden="true" />
@@ -85,10 +100,11 @@ export function Topbar({
         <Button
           size="sm"
           onClick={onCreateTaskClick}
-          className="px-[14px] py-[8px] text-[12px]"
+          aria-label={t.topbar.createTask}
+          className="px-[10px] py-[7px] text-[12px] sm:px-[14px] sm:py-[8px]"
         >
           <Plus className="size-[13px]" aria-hidden="true" />
-          {t.topbar.createTask}
+          <span className="hidden sm:inline">{t.topbar.createTask}</span>
         </Button>
 
         <div ref={menuRef} className="relative">

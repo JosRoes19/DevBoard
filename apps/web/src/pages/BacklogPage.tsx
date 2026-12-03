@@ -58,8 +58,8 @@ export function BacklogPage() {
       sectionTitle={t.nav.backlog}
       onCreateTaskClick={() => openModalFor('Sprint 14')}
     >
-      <div className="-mx-[28px] -my-[24px] flex min-h-[calc(100vh-64px)] flex-col xl:flex-row">
-        <div className="flex flex-1 flex-col gap-[16px] px-[24px] py-[20px]">
+      <div className="-mx-[16px] -my-[16px] flex min-h-[calc(100vh-64px)] flex-col sm:-mx-[28px] sm:-my-[24px] xl:flex-row">
+        <div className="flex flex-1 flex-col gap-[16px] px-[16px] py-[16px] sm:px-[24px] sm:py-[20px]">
           <BacklogSection
             title={t.backlog.activeSprintTitle}
             statusLabel={t.backlog.activeBadge}

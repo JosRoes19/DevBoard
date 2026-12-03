@@ -36,7 +36,7 @@ export function KanbanColumn({
       ref={setNodeRef}
       aria-label={title}
       className={cn(
-        'flex min-h-[520px] flex-col gap-[12px] rounded-[10px] border p-[12px] transition-colors',
+        'flex min-h-[180px] flex-col gap-[10px] rounded-[10px] border p-[10px] transition-colors sm:gap-[12px] sm:p-[12px] lg:min-h-[520px]',
         isOver
           ? 'border-[#6366f1]/60 bg-[#1e293b]/35'
           : 'border-transparent bg-[#1e293b]/[0.18]',

@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Sidebar } from '@/components/organisms/Sidebar';
 import { Topbar } from '@/components/organisms/Topbar';
@@ -38,6 +38,7 @@ export function AppShell({
   const logout = useAuthStore((s) => s.logout);
   const sprints = useSprintsStore((s) => s.sprints);
   const fetchSprints = useSprintsStore((s) => s.fetchSprints);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
     void fetchProjects();
@@ -69,6 +70,8 @@ export function AppShell({
         onSelectProject={selectProject}
         activeSprintName={activeSprint?.name ?? null}
         activeSprintSub={activeSprint?.dateRange ?? null}
+        mobileOpen={mobileNavOpen}
+        onMobileClose={() => setMobileNavOpen(false)}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -83,9 +86,10 @@ export function AppShell({
           userEmail={user?.email}
           onProfileClick={() => navigate('/profile')}
           onLogoutClick={handleLogout}
+          onMenuClick={() => setMobileNavOpen(true)}
         />
 
-        <main className="flex-1 overflow-y-auto px-[28px] py-[24px]">
+        <main className="flex-1 overflow-y-auto px-[16px] py-[16px] sm:px-[28px] sm:py-[24px]">
           {children}
         </main>
       </div>
