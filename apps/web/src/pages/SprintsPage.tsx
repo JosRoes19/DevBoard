@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { SprintCard } from '@/components/molecules/SprintCard';
@@ -11,8 +11,12 @@ import { useSprintsStore } from '@/store/sprints.store';
 export function SprintsPage() {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { searchQuery } = useProjectsStore();
-  const { sprints, createSprint, startSprint, closeSprint } = useSprintsStore();
+  const { activeProjectId, searchQuery } = useProjectsStore();
+  const { sprints, fetchSprints, createSprint, startSprint, closeSprint } = useSprintsStore();
+
+  useEffect(() => {
+    void fetchSprints(activeProjectId);
+  }, [activeProjectId, fetchSprints]);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const filteredSprints = useMemo(() => {

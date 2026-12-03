@@ -61,6 +61,8 @@ export interface TranslationDictionary {
       generic: string;
       loginFailed: string;
       registerFailed: string;
+      forgotPasswordSoon: string;
+      oauthSoon: string;
     };
   };
   nav: {
@@ -75,6 +77,9 @@ export interface TranslationDictionary {
     settings: string;
     sprintActive: string;
     sprintDaysLeft: string;
+    switchProjectAria: string;
+    viewAllProjects: string;
+    noProjects: string;
   };
   topbar: {
     breadcrumbAria: string;
@@ -82,6 +87,9 @@ export interface TranslationDictionary {
     searchAria: string;
     createTask: string;
     userTitle: string;
+    userMenuAria: string;
+    editProfile: string;
+    logout: string;
   };
   projects: {
     title: string;
@@ -254,9 +262,34 @@ export interface TranslationDictionary {
     saveButton: string;
     savedMessage: string;
     membersTitle: string;
+    inviteEmailPlaceholder: string;
+    addMemberButton: string;
+    removeMemberAria: string;
+    ownerTag: string;
+    emptyMembers: string;
     roles: {
       admin: string;
       developer: string;
+    };
+  };
+  profile: {
+    title: string;
+    infoTitle: string;
+    nameLabel: string;
+    emailLabel: string;
+    saveProfileButton: string;
+    profileSavedMessage: string;
+    passwordTitle: string;
+    currentPasswordLabel: string;
+    newPasswordLabel: string;
+    confirmNewPasswordLabel: string;
+    changePasswordButton: string;
+    passwordSavedMessage: string;
+    validation: {
+      nameMin: string;
+      currentPasswordRequired: string;
+      newPasswordMin: string;
+      passwordsMismatch: string;
     };
   };
 }

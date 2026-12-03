@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { AvatarColor } from '@/components/atoms/Avatar';
+import { apiRequest } from '@/lib/api';
 
 export type TaskStatus = 'todo' | 'in_progress' | 'done';
 export type TaskPriority = 'Alta' | 'Media' | 'Baja';
@@ -72,11 +73,80 @@ export interface UpdateTaskPayload {
 interface TasksState {
   tasks: TaskItem[];
   nextNumber: number;
+  fetchTasks: (projectId: string, query?: string) => Promise<void>;
   createTask: (payload: CreateTaskPayload) => TaskItem;
   updateTask: (taskId: string, payload: UpdateTaskPayload) => void;
   moveTask: (taskId: string, targetStatus: TaskStatus) => void;
   reorderTask: (activeId: string, overId: string) => void;
   addComment: (taskId: string, content: string) => void;
+}
+
+interface ApiTaskDto {
+  id: string;
+  code: string;
+  projectId: string;
+  title: string;
+  description: string;
+  status: 'TODO' | 'IN_PROGRESS' | 'DONE';
+  priority: 'LOW' | 'MEDIUM' | 'HIGH';
+  tags: string[];
+  sprint?: { name: string } | null;
+  assignee?: { name: string } | null;
+  _count?: { comments: number };
+}
+
+const API_TO_LOCAL_STATUS: Record<ApiTaskDto['status'], TaskStatus> = {
+  TODO: 'todo',
+  IN_PROGRESS: 'in_progress',
+  DONE: 'done',
+};
+
+const LOCAL_TO_API_STATUS: Record<TaskStatus, ApiTaskDto['status']> = {
+  todo: 'TODO',
+  in_progress: 'IN_PROGRESS',
+  done: 'DONE',
+};
+
+const API_TO_LOCAL_PRIORITY: Record<ApiTaskDto['priority'], TaskPriority> = {
+  HIGH: 'Alta',
+  MEDIUM: 'Media',
+  LOW: 'Baja',
+};
+
+const LOCAL_TO_API_PRIORITY: Record<TaskPriority, ApiTaskDto['priority']> = {
+  Alta: 'HIGH',
+  Media: 'MEDIUM',
+  Baja: 'LOW',
+};
+
+function mapApiTask(dto: ApiTaskDto): TaskItem {
+  const firstTag = (dto.tags[0] ?? 'Feature') as TaskTag;
+  const initials = dto.assignee?.name
+    ? dto.assignee.name
+        .split(' ')
+        .map((p) => p[0] ?? '')
+        .join('')
+        .slice(0, 2)
+        .toUpperCase()
+    : 'DB';
+  return {
+    id: dto.id,
+    code: dto.code,
+    projectId: dto.projectId,
+    title: dto.title,
+    description: dto.description,
+    status: API_TO_LOCAL_STATUS[dto.status],
+    priority: API_TO_LOCAL_PRIORITY[dto.priority],
+    tag: firstTag,
+    assignee: {
+      initials,
+      label: dto.assignee?.name ?? 'Dev Board',
+      color: 'indigo',
+    },
+    commentsCount: dto._count?.comments ?? 0,
+    comments: [],
+    sprintName: dto.sprint?.name ?? 'Backlog',
+  };
 }
 
 const INITIAL_TASKS: TaskItem[] = [
@@ -294,10 +364,22 @@ export const useTasksStore = create<TasksState>((set, get) => ({
   tasks: INITIAL_TASKS,
   nextNumber: 109,
 
+  fetchTasks: async (projectId, query) => {
+    if (!localStorage.getItem('devboard_token') || !projectId) return;
+    try {
+      const qs = query ? `?q=${encodeURIComponent(query)}` : '';
+      const data = await apiRequest<{ tasks: ApiTaskDto[] }>(`/projects/${projectId}/tasks${qs}`);
+      set({ tasks: data.tasks.map(mapApiTask) });
+    } catch {
+      // Keep existing tasks on failure
+    }
+  },
+
   createTask: (payload) => {
     const number = get().nextNumber;
+    const tempId = `task-${number}-${Date.now()}`;
     const newTask: TaskItem = {
-      id: `task-${number}-${Date.now()}`,
+      id: tempId,
       code: `DEV-${number}`,
       projectId: payload.projectId,
       title: payload.title,
@@ -316,10 +398,34 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       nextNumber: state.nextNumber + 1,
     }));
 
+    if (localStorage.getItem('devboard_token')) {
+      void apiRequest<{ task: ApiTaskDto }>(`/projects/${payload.projectId}/tasks`, {
+        method: 'POST',
+        body: {
+          title: payload.title,
+          description: payload.description,
+          status: LOCAL_TO_API_STATUS[payload.status],
+          priority: LOCAL_TO_API_PRIORITY[payload.priority],
+          tags: [payload.tag],
+        },
+      })
+        .then(({ task }) => {
+          set((state) => ({
+            tasks: state.tasks.map((t) => (t.id === tempId ? mapApiTask(task) : t)),
+          }));
+        })
+        .catch(() => {
+          set((state) => ({
+            tasks: state.tasks.filter((t) => t.id !== tempId),
+          }));
+        });
+    }
+
     return newTask;
   },
 
   updateTask: (taskId, payload) => {
+    const prevTasks = get().tasks;
     set((state) => ({
       tasks: state.tasks.map((task) =>
         task.id === taskId
@@ -335,17 +441,52 @@ export const useTasksStore = create<TasksState>((set, get) => ({
           : task,
       ),
     }));
+
+    if (localStorage.getItem('devboard_token')) {
+      void apiRequest(`/tasks/${taskId}`, {
+        method: 'PATCH',
+        body: {
+          title: payload.title,
+          description: payload.description,
+          status: LOCAL_TO_API_STATUS[payload.status],
+          priority: LOCAL_TO_API_PRIORITY[payload.priority],
+          tags: [payload.tag],
+        },
+      }).catch(() => {
+        set({ tasks: prevTasks });
+      });
+    }
   },
 
   moveTask: (taskId, targetStatus) => {
+    const prevTasks = get().tasks;
+    const columnCount = prevTasks.filter((t) => t.status === targetStatus).length;
+    const position = (columnCount + 1) * 1000;
+
     set((state) => ({
       tasks: state.tasks.map((task) =>
         task.id === taskId ? { ...task, status: targetStatus } : task,
       ),
     }));
+
+    if (localStorage.getItem('devboard_token')) {
+      void apiRequest(`/tasks/${taskId}/move`, {
+        method: 'PATCH',
+        body: {
+          status: LOCAL_TO_API_STATUS[targetStatus],
+          position,
+        },
+      }).catch(() => {
+        set({ tasks: prevTasks });
+      });
+    }
   },
 
   reorderTask: (activeId, overId) => {
+    const prevTasks = get().tasks;
+    let movedStatus: TaskStatus | null = null;
+    let nextPosition = 1000;
+
     set((state) => {
       const activeIndex = state.tasks.findIndex((t) => t.id === activeId);
       const overIndex = state.tasks.findIndex((t) => t.id === overId);
@@ -360,9 +501,23 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       const nextTask: TaskItem = targetTask
         ? { ...moved, status: targetTask.status }
         : moved;
+      movedStatus = nextTask.status;
+      nextPosition = (overIndex + 1) * 1000;
       updated.splice(overIndex, 0, nextTask);
       return { tasks: updated };
     });
+
+    if (localStorage.getItem('devboard_token') && movedStatus) {
+      void apiRequest(`/tasks/${activeId}/move`, {
+        method: 'PATCH',
+        body: {
+          status: LOCAL_TO_API_STATUS[movedStatus],
+          position: nextPosition,
+        },
+      }).catch(() => {
+        set({ tasks: prevTasks });
+      });
+    }
   },
 
   addComment: (taskId, content) => {
@@ -389,5 +544,12 @@ export const useTasksStore = create<TasksState>((set, get) => ({
           : task,
       ),
     }));
+
+    if (localStorage.getItem('devboard_token')) {
+      void apiRequest(`/tasks/${taskId}/comments`, {
+        method: 'POST',
+        body: { content: trimmed },
+      });
+    }
   },
 }));

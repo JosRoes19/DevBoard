@@ -3,6 +3,18 @@ import { Badge, type BadgeVariant } from '@/components/atoms/Badge';
 import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/lib/cn';
 
+export interface ProjectMemberSummary {
+  id: string;
+  userId: string;
+  role: 'ADMIN' | 'DEVELOPER';
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    avatarColor: string;
+  };
+}
+
 export interface ProjectSummary {
   id: string;
   key: string;
@@ -12,6 +24,8 @@ export interface ProjectSummary {
   sprintLabel: string;
   accentColor: 'indigo' | 'emerald' | 'amber';
   ownerInitials: string;
+  ownerId?: string;
+  members?: ProjectMemberSummary[];
 }
 
 interface ProjectCardProps {

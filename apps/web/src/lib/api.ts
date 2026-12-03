@@ -1,4 +1,12 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api';
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL ??
+  (import.meta.env.PROD ? '/api' : 'http://localhost:3000/api');
+
+let unauthorizedHandler: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: () => void): void {
+  unauthorizedHandler = handler;
+}
 
 export class ApiError extends Error {
   public readonly status: number;
@@ -21,12 +29,15 @@ export async function apiRequest<TResponse>(
 ): Promise<TResponse> {
   const { body, token, headers, ...rest } = options;
 
+  const resolvedToken =
+    token !== undefined ? token : localStorage.getItem('devboard_token');
+
   const requestHeaders = new Headers(headers);
   if (body !== undefined && !requestHeaders.has('Content-Type')) {
     requestHeaders.set('Content-Type', 'application/json');
   }
-  if (token) {
-    requestHeaders.set('Authorization', `Bearer ${token}`);
+  if (resolvedToken) {
+    requestHeaders.set('Authorization', `Bearer ${resolvedToken}`);
   }
 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
@@ -36,6 +47,13 @@ export async function apiRequest<TResponse>(
   });
 
   if (!response.ok) {
+    if (
+      response.status === 401 &&
+      !endpoint.startsWith('/auth/login') &&
+      !endpoint.startsWith('/auth/register')
+    ) {
+      unauthorizedHandler?.();
+    }
     let message = 'Ocurrió un error inesperado al comunicarse con el servidor.';
     try {
       const errorData = (await response.json()) as { message?: string; error?: string };

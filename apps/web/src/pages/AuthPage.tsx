@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { AuthCard, type AuthMode } from '@/components/organisms/AuthCard';
 import { AuthLayout } from '@/components/templates/AuthLayout';
 import { useAuthStore } from '@/store/auth.store';
@@ -9,7 +9,11 @@ interface AuthPageProps {
 
 export function AuthPage({ initialMode = 'login' }: AuthPageProps) {
   const navigate = useNavigate();
-  const { login, register, isLoading, error, clearError } = useAuthStore();
+  const { isAuthenticated, login, register, isLoading, error, clearError } = useAuthStore();
+
+  if (isAuthenticated) {
+    return <Navigate to="/projects" replace />;
+  }
 
   const handleModeChange = (nextMode: AuthMode) => {
     navigate(nextMode === 'login' ? '/login' : '/register');

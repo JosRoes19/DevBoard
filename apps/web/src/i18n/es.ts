@@ -61,6 +61,10 @@ export const es: TranslationDictionary = {
       generic: 'Ocurrió un error inesperado al comunicarse con el servidor.',
       loginFailed: 'No se pudo iniciar sesión.',
       registerFailed: 'No se pudo completar el registro.',
+      forgotPasswordSoon:
+        'La recuperación por correo estará disponible próximamente. Si ya tienes acceso, puedes cambiar tu contraseña desde Mi Perfil.',
+      oauthSoon:
+        'El inicio de sesión con GitHub y Google estará disponible próximamente. Usa tu correo y contraseña por ahora.',
     },
   },
   nav: {
@@ -75,6 +79,9 @@ export const es: TranslationDictionary = {
     settings: 'Configuración',
     sprintActive: 'Ciclo 14 · Activo',
     sprintDaysLeft: '5 días restantes · 65%',
+    switchProjectAria: 'Cambiar de proyecto',
+    viewAllProjects: 'Ver todos los proyectos',
+    noProjects: 'Sin proyectos',
   },
   topbar: {
     breadcrumbAria: 'Ruta de navegación',
@@ -82,6 +89,9 @@ export const es: TranslationDictionary = {
     searchAria: 'Buscar proyectos o tareas',
     createTask: 'Crear tarea',
     userTitle: 'Dev Board',
+    userMenuAria: 'Menú de usuario',
+    editProfile: 'Editar perfil',
+    logout: 'Cerrar sesión',
   },
   projects: {
     title: 'Tus Proyectos',
@@ -254,9 +264,34 @@ export const es: TranslationDictionary = {
     saveButton: 'Guardar cambios',
     savedMessage: 'Cambios guardados',
     membersTitle: 'Miembros y roles',
+    inviteEmailPlaceholder: 'correo@empresa.com',
+    addMemberButton: 'Agregar miembro',
+    removeMemberAria: 'Remover miembro',
+    ownerTag: 'Propietario',
+    emptyMembers: 'Aún no hay miembros en este proyecto.',
     roles: {
       admin: 'Administrador',
       developer: 'Desarrollador',
+    },
+  },
+  profile: {
+    title: 'Mi Perfil',
+    infoTitle: 'Información de la cuenta',
+    nameLabel: 'Nombre completo',
+    emailLabel: 'Correo electrónico',
+    saveProfileButton: 'Guardar perfil',
+    profileSavedMessage: 'Perfil actualizado',
+    passwordTitle: 'Cambiar contraseña',
+    currentPasswordLabel: 'Contraseña actual',
+    newPasswordLabel: 'Nueva contraseña',
+    confirmNewPasswordLabel: 'Confirmar nueva contraseña',
+    changePasswordButton: 'Actualizar contraseña',
+    passwordSavedMessage: 'Contraseña actualizada correctamente',
+    validation: {
+      nameMin: 'El nombre debe tener al menos 2 caracteres',
+      currentPasswordRequired: 'Ingresa tu contraseña actual',
+      newPasswordMin: 'La nueva contraseña debe tener al menos 8 caracteres',
+      passwordsMismatch: 'Las contraseñas no coinciden',
     },
   },
 };

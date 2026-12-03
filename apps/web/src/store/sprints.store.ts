@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { apiRequest } from '@/lib/api';
 
 export type SprintStatus = 'active' | 'planned' | 'closed';
 
@@ -19,9 +20,40 @@ export interface CreateSprintPayload {
 
 interface SprintsState {
   sprints: SprintItem[];
-  createSprint: (payload: CreateSprintPayload) => void;
+  fetchSprints: (projectId: string) => Promise<void>;
+  createSprint: (payload: CreateSprintPayload, projectId?: string) => void;
   startSprint: (sprintId: string) => void;
   closeSprint: (sprintId: string) => void;
+}
+
+interface ApiSprintDto {
+  id: string;
+  name: string;
+  goal: string;
+  status: 'PLANNED' | 'ACTIVE' | 'CLOSED';
+  startDate: string | null;
+  endDate: string | null;
+  _count?: { tasks: number };
+}
+
+function mapApiSprint(dto: ApiSprintDto): SprintItem {
+  const statusMap: Record<ApiSprintDto['status'], SprintStatus> = {
+    ACTIVE: 'active',
+    PLANNED: 'planned',
+    CLOSED: 'closed',
+  };
+  const dateRange =
+    dto.startDate && dto.endDate
+      ? `${dto.startDate.slice(0, 10)} – ${dto.endDate.slice(0, 10)}`
+      : 'Por definir';
+  return {
+    id: dto.id,
+    name: dto.name,
+    dateRange,
+    completedPoints: 0,
+    totalPoints: dto._count?.tasks ?? 0,
+    status: statusMap[dto.status],
+  };
 }
 
 const INITIAL_SPRINTS: SprintItem[] = [
@@ -51,12 +83,23 @@ const INITIAL_SPRINTS: SprintItem[] = [
   },
 ];
 
-export const useSprintsStore = create<SprintsState>((set) => ({
+export const useSprintsStore = create<SprintsState>((set, get) => ({
   sprints: INITIAL_SPRINTS,
 
-  createSprint: (payload) => {
+  fetchSprints: async (projectId) => {
+    if (!localStorage.getItem('devboard_token') || !projectId) return;
+    try {
+      const data = await apiRequest<{ sprints: ApiSprintDto[] }>(`/projects/${projectId}/sprints`);
+      set({ sprints: data.sprints.map(mapApiSprint) });
+    } catch {
+      // Keep existing state on network failure
+    }
+  },
+
+  createSprint: (payload, projectId) => {
+    const tempId = `sprint-${Date.now()}`;
     const newSprint: SprintItem = {
-      id: `sprint-${Date.now()}`,
+      id: tempId,
       name: payload.name,
       dateRange: payload.dateRange,
       completedPoints: 0,
@@ -64,9 +107,21 @@ export const useSprintsStore = create<SprintsState>((set) => ({
       status: 'planned',
     };
     set((state) => ({ sprints: [newSprint, ...state.sprints] }));
+
+    if (localStorage.getItem('devboard_token') && projectId) {
+      void apiRequest<{ sprint: ApiSprintDto }>(`/projects/${projectId}/sprints`, {
+        method: 'POST',
+        body: { name: payload.name },
+      }).then(({ sprint }) => {
+        set((state) => ({
+          sprints: state.sprints.map((s) => (s.id === tempId ? mapApiSprint(sprint) : s)),
+        }));
+      });
+    }
   },
 
   startSprint: (sprintId) => {
+    const prev = get().sprints;
     set((state) => ({
       sprints: state.sprints.map((sprint) => {
         if (sprint.id === sprintId) return { ...sprint, status: 'active' };
@@ -74,13 +129,26 @@ export const useSprintsStore = create<SprintsState>((set) => ({
         return sprint;
       }),
     }));
+
+    if (localStorage.getItem('devboard_token')) {
+      void apiRequest(`/sprints/${sprintId}/start`, { method: 'PATCH' }).catch(() => {
+        set({ sprints: prev });
+      });
+    }
   },
 
   closeSprint: (sprintId) => {
+    const prev = get().sprints;
     set((state) => ({
       sprints: state.sprints.map((sprint) =>
         sprint.id === sprintId ? { ...sprint, status: 'closed' } : sprint,
       ),
     }));
+
+    if (localStorage.getItem('devboard_token')) {
+      void apiRequest(`/sprints/${sprintId}/close`, { method: 'PATCH' }).catch(() => {
+        set({ sprints: prev });
+      });
+    }
   },
 }));

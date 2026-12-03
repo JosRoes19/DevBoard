@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
@@ -17,9 +17,14 @@ export function ProjectsPage() {
     projects,
     activeProjectId,
     searchQuery,
+    fetchProjects,
     selectProject,
     createProject,
   } = useProjectsStore();
+
+  useEffect(() => {
+    void fetchProjects();
+  }, [fetchProjects]);
 
   const filteredProjects = useMemo(() => {
     const normalized = searchQuery.trim().toLowerCase();

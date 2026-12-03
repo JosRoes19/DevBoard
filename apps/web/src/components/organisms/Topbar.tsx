@@ -1,4 +1,5 @@
-import { Plus, Search } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { LogOut, Plus, Search, User } from 'lucide-react';
 import { Avatar } from '@/components/atoms/Avatar';
 import { Button } from '@/components/atoms/Button';
 import { LanguageSwitcher } from '@/components/atoms/LanguageSwitcher';
@@ -11,6 +12,10 @@ interface TopbarProps {
   onSearchChange: (value: string) => void;
   onCreateTaskClick?: (() => void) | undefined;
   userInitials?: string;
+  userName?: string;
+  userEmail?: string;
+  onProfileClick?: (() => void) | undefined;
+  onLogoutClick?: (() => void) | undefined;
 }
 
 export function Topbar({
@@ -20,8 +25,34 @@ export function Topbar({
   onSearchChange,
   onCreateTaskClick,
   userInitials = 'DB',
+  userName,
+  userEmail,
+  onProfileClick,
+  onLogoutClick,
 }: TopbarProps) {
   const { t } = useTranslation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [menuOpen]);
 
   return (
     <header className="flex h-[64px] w-full shrink-0 items-center justify-between border-b border-[#2a364a] bg-[#0f172a] px-[24px]">
@@ -60,12 +91,66 @@ export function Topbar({
           {t.topbar.createTask}
         </Button>
 
-        <Avatar
-          initials={userInitials}
-          color="indigo"
-          size="md"
-          title={t.topbar.userTitle}
-        />
+        <div ref={menuRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            aria-label={t.topbar.userMenuAria}
+            title={userName ?? t.topbar.userTitle}
+            className="rounded-full transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366f1] cursor-pointer"
+          >
+            <Avatar initials={userInitials} color="indigo" size="md" />
+          </button>
+
+          {menuOpen && (
+            <div
+              role="menu"
+              aria-label={t.topbar.userMenuAria}
+              className="absolute right-0 top-[44px] z-50 w-[224px] rounded-[10px] border border-[#334155] bg-[#1e293b] py-[6px] shadow-xl"
+            >
+              {(userName || userEmail) && (
+                <div className="border-b border-white/[0.07] px-[14px] py-[8px]">
+                  {userName && (
+                    <p className="truncate text-[13px] font-semibold text-[#f8fafc]">
+                      {userName}
+                    </p>
+                  )}
+                  {userEmail && (
+                    <p className="truncate text-[11px] text-[#94a3b8]">{userEmail}</p>
+                  )}
+                </div>
+              )}
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onProfileClick?.();
+                }}
+                className="flex w-full items-center gap-[10px] px-[14px] py-[9px] text-left text-[13px] font-medium text-[#e2e8f0] transition-colors hover:bg-white/[0.06] cursor-pointer"
+              >
+                <User className="size-[14px] text-[#94a3b8]" aria-hidden="true" />
+                <span>{t.topbar.editProfile}</span>
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onLogoutClick?.();
+                }}
+                className="flex w-full items-center gap-[10px] px-[14px] py-[9px] text-left text-[13px] font-medium text-[#fca5a5] transition-colors hover:bg-[#ef4444]/10 cursor-pointer"
+              >
+                <LogOut className="size-[14px] text-[#ef4444]" aria-hidden="true" />
+                <span>{t.topbar.logout}</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
+  Check,
   ChevronDown,
   ChevronsLeft,
   ChevronsRight,
@@ -17,14 +18,53 @@ import { BrandLogo } from '@/components/atoms/BrandLogo';
 import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/lib/cn';
 
-interface SidebarProps {
-  activeProjectName: string;
+export interface SidebarProjectOption {
+  id: string;
+  name: string;
+  key: string;
 }
 
-export function Sidebar({ activeProjectName }: SidebarProps) {
+interface SidebarProps {
+  activeProjectName: string;
+  projects?: ReadonlyArray<SidebarProjectOption>;
+  activeProjectId?: string;
+  onSelectProject?: (projectId: string) => void;
+}
+
+export function Sidebar({
+  activeProjectName,
+  projects = [],
+  activeProjectId,
+  onSelectProject,
+}: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
+  const [projectMenuOpen, setProjectMenuOpen] = useState(false);
+  const projectMenuRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { t } = useTranslation();
+
+  useEffect(() => {
+    if (!projectMenuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        projectMenuRef.current &&
+        !projectMenuRef.current.contains(event.target as Node)
+      ) {
+        setProjectMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setProjectMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [projectMenuOpen]);
 
   const navItems = [
     { to: '/projects', label: t.nav.projects, icon: FolderKanban },
@@ -69,17 +109,93 @@ export function Sidebar({ activeProjectName }: SidebarProps) {
       </div>
 
       {!collapsed && (
-        <button
-          type="button"
-          onClick={() => navigate('/projects')}
-          className="flex w-full items-center justify-between rounded-[8px] border border-[#334155] bg-[#1e293b] px-[10px] py-[8px] text-[12px] font-semibold text-[#f8fafc] transition-colors hover:border-[#6366f1]/60 cursor-pointer"
-        >
-          <span className="flex items-center gap-[6px] truncate">
-            <Zap className="size-[13px] shrink-0 text-[#f59e0b]" aria-hidden="true" />
-            <span className="truncate">{activeProjectName}</span>
-          </span>
-          <ChevronDown className="size-[14px] shrink-0 text-[#94a3b8]" aria-hidden="true" />
-        </button>
+        <div ref={projectMenuRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setProjectMenuOpen((prev) => !prev)}
+            aria-haspopup="listbox"
+            aria-expanded={projectMenuOpen}
+            aria-label={t.nav.switchProjectAria}
+            className="flex w-full items-center justify-between rounded-[8px] border border-[#334155] bg-[#1e293b] px-[10px] py-[8px] text-[12px] font-semibold text-[#f8fafc] transition-colors hover:border-[#6366f1]/60 cursor-pointer"
+          >
+            <span className="flex items-center gap-[6px] truncate">
+              <Zap className="size-[13px] shrink-0 text-[#f59e0b]" aria-hidden="true" />
+              <span className="truncate">{activeProjectName}</span>
+            </span>
+            <ChevronDown
+              className={cn(
+                'size-[14px] shrink-0 text-[#94a3b8] transition-transform duration-150',
+                projectMenuOpen && 'rotate-180',
+              )}
+              aria-hidden="true"
+            />
+          </button>
+
+          {projectMenuOpen && (
+            <div
+              role="listbox"
+              aria-label={t.nav.switchProjectAria}
+              className="absolute left-0 right-0 top-[42px] z-50 flex flex-col rounded-[10px] border border-[#334155] bg-[#1e293b] py-[6px] shadow-xl"
+            >
+              {projects.length === 0 ? (
+                <span className="px-[12px] py-[8px] text-[12px] text-[#94a3b8]">
+                  {t.nav.noProjects}
+                </span>
+              ) : (
+                <div className="max-h-[220px] overflow-y-auto">
+                  {projects.map((project) => {
+                    const isSelected = project.id === activeProjectId;
+                    return (
+                      <button
+                        key={project.id}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onClick={() => {
+                          onSelectProject?.(project.id);
+                          setProjectMenuOpen(false);
+                        }}
+                        className={cn(
+                          'flex w-full items-center justify-between gap-[8px] px-[12px] py-[8px] text-left text-[12px] transition-colors hover:bg-white/[0.06] cursor-pointer',
+                          isSelected
+                            ? 'font-semibold text-[#f8fafc]'
+                            : 'font-medium text-[#cbd5e1]',
+                        )}
+                      >
+                        <span className="flex min-w-0 items-center gap-[8px]">
+                          <span className="shrink-0 rounded-[4px] bg-[#0f172a] px-[5px] py-[2px] font-mono text-[10px] font-semibold text-[#94a3b8]">
+                            {project.key}
+                          </span>
+                          <span className="truncate">{project.name}</span>
+                        </span>
+                        {isSelected && (
+                          <Check
+                            className="size-[13px] shrink-0 text-[#6366f1]"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="mt-[4px] border-t border-white/[0.07] pt-[4px]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProjectMenuOpen(false);
+                    navigate('/projects');
+                  }}
+                  className="flex w-full items-center gap-[8px] px-[12px] py-[7px] text-left text-[12px] font-medium text-[#818cf8] transition-colors hover:bg-white/[0.06] cursor-pointer"
+                >
+                  <FolderKanban className="size-[13px] shrink-0" aria-hidden="true" />
+                  <span>{t.nav.viewAllProjects}</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       <nav className="flex flex-1 flex-col gap-[4px]">

@@ -17,7 +17,7 @@ describe('SettingsPage', () => {
     useLocaleStore.getState().setLocale('es');
   });
 
-  it('renders project info, team members, and saves changes', () => {
+  it('renders project info, team members, and saves changes', async () => {
     renderSettingsPage();
 
     expect(
@@ -30,7 +30,7 @@ describe('SettingsPage', () => {
     fireEvent.change(nameInput, { target: { value: 'DevBoard Enterprise' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
-    expect(screen.getByText('Cambios guardados')).toBeInTheDocument();
+    expect(await screen.findByText('Cambios guardados')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'en' }));
     expect(

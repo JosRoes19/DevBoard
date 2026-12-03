@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Info } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
 import { FormField } from '@/components/molecules/FormField';
@@ -43,6 +43,7 @@ export function AuthCard({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [infoNotice, setInfoNotice] = useState<string | null>(null);
 
   const isLogin = mode === 'login';
 
@@ -56,12 +57,14 @@ export function AuthCard({
 
   const handleTabChange = (nextMode: AuthMode) => {
     setFieldErrors({});
+    setInfoNotice(null);
     onClearServerError?.();
     onModeChange(nextMode);
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setInfoNotice(null);
     onClearServerError?.();
 
     if (isLogin) {
@@ -145,6 +148,16 @@ export function AuthCard({
         </div>
       )}
 
+      {infoNotice && (
+        <div
+          role="status"
+          className="flex items-start gap-[8px] rounded-[8px] border border-[#6366f1]/40 bg-[#6366f1]/10 px-[12px] py-[10px] text-[12px] text-[#c7d2fe]"
+        >
+          <Info className="mt-[1px] size-[15px] shrink-0 text-[#818cf8]" aria-hidden="true" />
+          <span>{infoNotice}</span>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-[16px]">
         {!isLogin && (
           <FormField id="auth-name" label={t.auth.fullNameLabel} error={fieldErrors.name}>
@@ -187,6 +200,7 @@ export function AuthCard({
             isLogin ? (
               <button
                 type="button"
+                onClick={() => setInfoNotice(t.auth.errors.forgotPasswordSoon)}
                 className="text-[11px] font-medium text-[#6366f1] transition-colors hover:text-[#818cf8] cursor-pointer"
               >
                 {t.auth.forgotPassword}
@@ -242,12 +256,14 @@ export function AuthCard({
       <div className="flex w-full gap-[12px]">
         <button
           type="button"
+          onClick={() => setInfoNotice(t.auth.errors.oauthSoon)}
           className="flex flex-1 items-center justify-center rounded-[8px] border border-white/[0.08] bg-[#1e293b]/[0.35] py-[10px] text-[12px] font-medium text-[#f8fafc] transition-colors hover:bg-[#1e293b]/[0.6] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366f1]"
         >
           {t.auth.continueGithub}
         </button>
         <button
           type="button"
+          onClick={() => setInfoNotice(t.auth.errors.oauthSoon)}
           className="flex flex-1 items-center justify-center rounded-[8px] border border-white/[0.08] bg-[#1e293b]/[0.35] py-[10px] text-[12px] font-medium text-[#f8fafc] transition-colors hover:bg-[#1e293b]/[0.6] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366f1]"
         >
           {t.auth.continueGoogle}
