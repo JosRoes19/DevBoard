@@ -19,6 +19,7 @@ import { TaskModal } from '@/components/organisms/TaskModal';
 import { AppShell } from '@/components/templates/AppShell';
 import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/lib/cn';
+import { useAuthStore } from '@/store/auth.store';
 import { useProjectsStore } from '@/store/projects.store';
 import {
   useTasksStore,
@@ -30,6 +31,7 @@ type BoardFilter = 'all' | 'mine' | 'high' | 'bug';
 
 export function BoardPage() {
   const { t } = useTranslation();
+  const currentUser = useAuthStore((s) => s.user);
   const { activeProjectId, searchQuery } = useProjectsStore();
   const { tasks, nextNumber, fetchTasks, createTask, updateTask, moveTask, reorderTask } =
     useTasksStore();
@@ -78,7 +80,13 @@ export function BoardPage() {
   const filteredTasks = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return tasks.filter((task) => {
-      if (filter === 'mine' && task.assignee.initials !== 'DB') return false;
+      if (filter === 'mine') {
+        if (currentUser) {
+          if (task.assigneeId !== currentUser.id) return false;
+        } else if (task.assignee.initials !== 'DB') {
+          return false;
+        }
+      }
       if (filter === 'high' && task.priority !== 'Alta') return false;
       if (filter === 'bug' && task.tag !== 'Bug') return false;
       if (
@@ -91,7 +99,7 @@ export function BoardPage() {
       }
       return true;
     });
-  }, [tasks, filter, searchQuery]);
+  }, [tasks, filter, searchQuery, currentUser]);
 
   const tasksByStatus = useMemo(() => {
     const grouped: Record<TaskStatus, TaskItem[]> = {
