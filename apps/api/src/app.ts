@@ -17,6 +17,7 @@ export interface BuildAppOptions {
 export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
   const app = Fastify({
     logger: options.logger ?? env.NODE_ENV === 'development',
+    trustProxy: env.NODE_ENV === 'production',
   });
 
   await app.register(cors, {
@@ -37,21 +38,34 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     reply.header('X-Frame-Options', 'DENY');
     reply.header('Referrer-Policy', 'strict-origin-when-cross-origin');
     reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    reply.header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+    if (env.NODE_ENV === 'production') {
+      reply.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
   });
 
   const authRateMap = new Map<string, number[]>();
   const RATE_WINDOW_MS = 60_000;
   const RATE_MAX_ATTEMPTS = 15;
+  const RATE_LIMITED_AUTH_PATHS = new Set([
+    '/api/auth/login',
+    '/api/auth/register',
+    '/api/auth/change-password',
+  ]);
 
   app.addHook('onRequest', async (request, reply) => {
     if (env.NODE_ENV === 'test') return;
-    if (
-      request.method === 'POST' &&
-      (request.url.startsWith('/api/auth/login') ||
-        request.url.startsWith('/api/auth/register'))
-    ) {
+    const pathOnly = request.url.split('?')[0] ?? '';
+    if (request.method === 'POST' && RATE_LIMITED_AUTH_PATHS.has(pathOnly)) {
       const now = Date.now();
-      const key = `${request.ip}:${request.url.split('?')[0]}`;
+      if (authRateMap.size > 1000) {
+        for (const [entryKey, entryTs] of authRateMap.entries()) {
+          if (entryTs.every((ts) => now - ts >= RATE_WINDOW_MS)) {
+            authRateMap.delete(entryKey);
+          }
+        }
+      }
+      const key = `${request.ip}:${pathOnly}`;
       const timestamps = (authRateMap.get(key) ?? []).filter(
         (ts) => now - ts < RATE_WINDOW_MS,
       );
