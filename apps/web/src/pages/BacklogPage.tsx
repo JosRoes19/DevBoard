@@ -10,7 +10,7 @@ import { useTasksStore, type TaskItem } from '@/store/tasks.store';
 export function BacklogPage() {
   const { t } = useTranslation();
   const { activeProjectId, searchQuery } = useProjectsStore();
-  const { tasks, nextNumber, fetchTasks, createTask, addComment } = useTasksStore();
+  const { tasks, nextNumber, fetchTasks, createTask, deleteTask, addComment } = useTasksStore();
 
   useEffect(() => {
     void fetchTasks(activeProjectId);
@@ -86,6 +86,10 @@ export function BacklogPage() {
             task={selectedTask}
             onClose={() => setSelectedTaskId(null)}
             onAddComment={addComment}
+            onDelete={(taskId) => {
+              deleteTask(taskId);
+              setSelectedTaskId(null);
+            }}
           />
         )}
       </div>

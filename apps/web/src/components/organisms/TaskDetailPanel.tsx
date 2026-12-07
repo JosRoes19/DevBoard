@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Send, X } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Send, Trash2, X } from 'lucide-react';
 import { Avatar } from '@/components/atoms/Avatar';
 import { Badge, type BadgeVariant } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
@@ -10,6 +10,7 @@ interface TaskDetailPanelProps {
   task: TaskItem;
   onClose: () => void;
   onAddComment: (taskId: string, content: string) => void;
+  onDelete?: (taskId: string) => void;
 }
 
 const priorityVariantMap: Record<TaskPriority, BadgeVariant> = {
@@ -61,9 +62,15 @@ export function TaskDetailPanel({
   task,
   onClose,
   onAddComment,
+  onDelete,
 }: TaskDetailPanelProps) {
   const { t } = useTranslation();
   const [commentText, setCommentText] = useState('');
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  useEffect(() => {
+    setConfirmingDelete(false);
+  }, [task.id]);
 
   const handleSubmitComment = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -83,14 +90,47 @@ export function TaskDetailPanel({
           <Badge variant="neutral">{t.board.columns[task.status]}</Badge>
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t.backlog.detail.closeAria}
-          className="rounded-[6px] p-[4px] text-[#94a3b8] transition-colors hover:bg-[#1e293b] hover:text-[#f8fafc] cursor-pointer"
-        >
-          <X className="size-[15px]" aria-hidden="true" />
-        </button>
+        <div className="flex items-center gap-[6px]">
+          {onDelete &&
+            (confirmingDelete ? (
+              <div className="flex items-center gap-[4px]">
+                <button
+                  type="button"
+                  onClick={() => onDelete(task.id)}
+                  className="inline-flex items-center gap-[4px] rounded-[6px] bg-[#ef4444] px-[8px] py-[4px] text-[11px] font-semibold text-white transition-colors hover:bg-[#dc2626] cursor-pointer"
+                >
+                  <Trash2 className="size-[12px]" aria-hidden="true" />
+                  <span>{t.taskModal.confirmDeleteTask}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDelete(false)}
+                  className="rounded-[6px] px-[6px] py-[4px] text-[11px] text-[#94a3b8] hover:text-[#f8fafc] cursor-pointer"
+                >
+                  {t.common.cancel}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmingDelete(true)}
+                aria-label={t.taskModal.deleteTask}
+                title={t.taskModal.deleteTask}
+                className="rounded-[6px] p-[4px] text-[#94a3b8] transition-colors hover:bg-[#ef4444]/15 hover:text-[#ef4444] cursor-pointer"
+              >
+                <Trash2 className="size-[15px]" aria-hidden="true" />
+              </button>
+            ))}
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t.backlog.detail.closeAria}
+            className="rounded-[6px] p-[4px] text-[#94a3b8] transition-colors hover:bg-[#1e293b] hover:text-[#f8fafc] cursor-pointer"
+          >
+            <X className="size-[15px]" aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
       <h2 className="text-[16px] font-bold leading-snug text-[#f8fafc]">

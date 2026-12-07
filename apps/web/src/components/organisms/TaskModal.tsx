@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { X } from 'lucide-react';
+import { Trash2, X } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/lib/cn';
@@ -17,6 +17,7 @@ interface TaskModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (values: TaskFormValues) => void;
+  onDelete?: (taskId: string) => void;
   initialTask?: TaskItem | null;
   defaultStatus?: TaskStatus;
   nextCode?: string;
@@ -84,6 +85,7 @@ export function TaskModal({
   isOpen,
   onClose,
   onSubmit,
+  onDelete,
   initialTask = null,
   defaultStatus = 'todo',
   nextCode = 'DEV-109',
@@ -108,6 +110,7 @@ export function TaskModal({
   const [groupId, setGroupId] = useState<string>('');
   const [editorTab, setEditorTab] = useState<'write' | 'preview'>('write');
   const [titleError, setTitleError] = useState<string | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const statusOptions: ReadonlyArray<{ value: TaskStatus; label: string }> = [
     { value: 'todo', label: t.board.columns.todo },
@@ -138,6 +141,7 @@ export function TaskModal({
       setGroupId('');
     }
     setEditorTab('write');
+    setConfirmingDelete(false);
     setTitleError(null);
   }, [isOpen, initialTask, defaultStatus]);
 
@@ -400,12 +404,48 @@ export function TaskModal({
           </label>
         </div>
 
-        <div className="flex items-center justify-between pt-[4px]">
-          <span className="text-[11px] text-[#64748b]">
-            {isEditing
-              ? `${t.taskModal.editingInSprint} ${initialTask?.sprintName ?? 'Sprint 14'}`
-              : t.taskModal.creatingInSprint}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-[10px] pt-[4px]">
+          <div className="flex items-center gap-[8px]">
+            {isEditing && initialTask && onDelete ? (
+              confirmingDelete ? (
+                <div className="flex items-center gap-[6px]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDelete(initialTask.id);
+                      onClose();
+                    }}
+                    className="inline-flex items-center gap-[5px] rounded-[7px] bg-[#ef4444] px-[10px] py-[6px] text-[11px] font-semibold text-white transition-colors hover:bg-[#dc2626] cursor-pointer"
+                  >
+                    <Trash2 className="size-[12px]" aria-hidden="true" />
+                    <span>{t.taskModal.confirmDeleteTask}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingDelete(false)}
+                    className="rounded-[7px] px-[8px] py-[6px] text-[11px] font-medium text-[#94a3b8] hover:text-[#f8fafc] cursor-pointer"
+                  >
+                    {t.common.cancel}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDelete(true)}
+                  className="inline-flex items-center gap-[5px] rounded-[7px] border border-[#ef4444]/30 bg-[#ef4444]/10 px-[10px] py-[6px] text-[11px] font-semibold text-[#ef4444] transition-colors hover:bg-[#ef4444]/20 cursor-pointer"
+                >
+                  <Trash2 className="size-[12px]" aria-hidden="true" />
+                  <span>{t.taskModal.deleteTask}</span>
+                </button>
+              )
+            ) : (
+              <span className="text-[11px] text-[#64748b]">
+                {isEditing
+                  ? `${t.taskModal.editingInSprint} ${initialTask?.sprintName ?? 'Sprint 14'}`
+                  : t.taskModal.creatingInSprint}
+              </span>
+            )}
+          </div>
 
           <div className="flex items-center gap-[10px]">
             <Button

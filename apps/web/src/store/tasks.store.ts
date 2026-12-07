@@ -91,6 +91,7 @@ interface TasksState {
   updateTask: (taskId: string, payload: UpdateTaskPayload) => void;
   moveTask: (taskId: string, targetStatus: TaskStatus) => void;
   reorderTask: (activeId: string, overId: string) => void;
+  deleteTask: (taskId: string) => void;
   addComment: (taskId: string, content: string) => void;
 }
 
@@ -552,6 +553,21 @@ export const useTasksStore = create<TasksState>((set, get) => ({
           status: LOCAL_TO_API_STATUS[movedStatus],
           position: nextPosition,
         },
+      }).catch(() => {
+        set({ tasks: prevTasks });
+      });
+    }
+  },
+
+  deleteTask: (taskId) => {
+    const prevTasks = get().tasks;
+    set((state) => ({
+      tasks: state.tasks.filter((task) => task.id !== taskId),
+    }));
+
+    if (localStorage.getItem('devboard_token')) {
+      void apiRequest(`/tasks/${taskId}`, {
+        method: 'DELETE',
       }).catch(() => {
         set({ tasks: prevTasks });
       });

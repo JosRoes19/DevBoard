@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, Check, Plus, Shield, Trash2, UserPlus, Users, X } from 'lucide-react';
 import { Avatar, type AvatarColor } from '@/components/atoms/Avatar';
 import { Badge, type BadgeVariant } from '@/components/atoms/Badge';
@@ -43,13 +43,16 @@ const COLOR_DOTS: Record<ProjectSummary['accentColor'], string> = {
 };
 
 type RoleOrGroupColor = 'indigo' | 'emerald' | 'amber' | 'neutral';
+type SettingsTab = 'all' | 'general' | 'team' | 'groups' | 'danger';
 
 export function SettingsPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useTranslation();
   const {
     projects,
     activeProjectId,
+    selectProject,
     updateProject,
     deleteProject,
     addProjectMember,
@@ -95,6 +98,20 @@ export function SettingsPage() {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const tabParam = searchParams.get('tab');
+  const resolvedTab: SettingsTab =
+    tabParam === 'general' ||
+    tabParam === 'team' ||
+    tabParam === 'groups' ||
+    tabParam === 'danger'
+      ? tabParam
+      : 'all';
+  const [activeTab, setActiveTab] = useState<SettingsTab>(resolvedTab);
+
+  useEffect(() => {
+    setActiveTab(resolvedTab);
+  }, [resolvedTab]);
 
   useEffect(() => {
     if (activeProject) {
@@ -273,14 +290,111 @@ export function SettingsPage() {
   );
   const isAdmin = isOwner || currentMembership?.role === 'ADMIN';
 
+  const showGeneral = activeTab === 'all' || activeTab === 'general';
+  const showTeam = activeTab === 'all' || activeTab === 'team';
+  const showGroups = activeTab === 'all' || activeTab === 'groups';
+  const showDanger =
+    (activeTab === 'all' || activeTab === 'danger') && Boolean(activeProject && isOwner);
+
+  const tabItems: Array<{ id: SettingsTab; label: string; count?: number }> = [
+    { id: 'all', label: t.settings.tabs.all },
+    { id: 'general', label: t.settings.tabs.general },
+    { id: 'team', label: t.settings.tabs.team, count: members.length },
+    { id: 'groups', label: t.settings.tabs.groups, count: groups.length },
+    ...(activeProject && isOwner
+      ? [{ id: 'danger' as const, label: t.settings.tabs.danger }]
+      : []),
+  ];
+
   return (
     <AppShell
       sectionTitle={t.nav.settings}
       onCreateTaskClick={() => navigate('/board')}
     >
       <div className="flex flex-col gap-[20px]">
-        <h1 className="text-[20px] font-bold text-[#f8fafc]">{t.settings.title}</h1>
+        <div className="flex flex-col justify-between gap-[14px] sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-[4px]">
+            <div className="flex items-center gap-[10px]">
+              <h1 className="text-[20px] font-bold text-[#f8fafc]">{t.settings.title}</h1>
+              {activeProject && (
+                <Badge variant={activeProject.accentColor}>{activeProject.key}</Badge>
+              )}
+            </div>
+            <p className="text-[12px] text-[#94a3b8]">{t.settings.subtitle}</p>
+          </div>
 
+          {projects.length > 1 && (
+            <label className="flex items-center gap-[8px] rounded-[8px] border border-white/[0.08] bg-[#1e293b] px-[10px] py-[6px] text-[12px] text-[#94a3b8]">
+              <span>{t.settings.switchProjectLabel}:</span>
+              <select
+                aria-label={t.settings.switchProjectLabel}
+                value={activeProject?.id ?? ''}
+                onChange={(e) => selectProject(e.target.value)}
+                className="bg-transparent font-semibold text-[#f8fafc] focus:outline-none cursor-pointer"
+              >
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id} className="bg-[#1e293b] text-[#f8fafc]">
+                    {p.name} ({p.key})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+
+        <div
+          role="tablist"
+          aria-label={t.settings.title}
+          className="flex flex-wrap items-center gap-[6px] border-b border-white/[0.06] pb-[12px]"
+        >
+          {tabItems.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  setSearchParams(tab.id === 'all' ? {} : { tab: tab.id }, {
+                    replace: true,
+                  });
+                }}
+                className={cn(
+                  'inline-flex items-center gap-[6px] rounded-[8px] px-[12px] py-[6px] text-[12px] font-semibold transition-colors cursor-pointer',
+                  isActive
+                    ? tab.id === 'danger'
+                      ? 'border border-[#ef4444]/40 bg-[#ef4444]/15 text-[#fca5a5]'
+                      : 'border border-[#6366f1]/40 bg-[#6366f1]/15 text-[#f8fafc]'
+                    : 'border border-white/[0.06] bg-[#1e293b]/70 text-[#94a3b8] hover:text-[#f8fafc]',
+                )}
+              >
+                <span>{tab.label}</span>
+                {tab.count !== undefined && (
+                  <span className="rounded-[4px] bg-white/[0.06] px-[5px] py-[1px] text-[10px] text-[#cbd5e1]">
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {!isAdmin && (
+          <div className="flex items-center gap-[8px] rounded-[8px] border border-[#f59e0b]/30 bg-[#f59e0b]/10 px-[12px] py-[10px] text-[12px] text-[#fcd34d]">
+            <AlertCircle className="size-[15px] shrink-0 text-[#f59e0b]" aria-hidden="true" />
+            <span>{t.settings.readOnlyNotice}</span>
+          </div>
+        )}
+
+        <div
+          className={cn(
+            'grid gap-[20px]',
+            activeTab === 'all' ? 'grid-cols-1 xl:grid-cols-2' : 'grid-cols-1 max-w-[820px]',
+          )}
+        >
+        {showGeneral && (
         <form
           onSubmit={handleSubmit}
           className="flex flex-col gap-[14px] rounded-[12px] border border-white/[0.07] bg-[#1e293b] px-[20px] py-[18px]"
@@ -407,7 +521,9 @@ export function SettingsPage() {
             </div>
           )}
         </form>
+        )}
 
+        {showTeam && (
         <section
           aria-label={t.settings.membersTitle}
           className="flex flex-col gap-[14px] rounded-[12px] border border-white/[0.07] bg-[#1e293b] px-[20px] py-[18px]"
@@ -537,7 +653,9 @@ export function SettingsPage() {
             </div>
           )}
         </section>
+        )}
 
+        {showTeam && (
         <section
           aria-label={t.settings.customRolesTitle}
           className="flex flex-col gap-[14px] rounded-[12px] border border-white/[0.07] bg-[#1e293b] px-[20px] py-[18px]"
@@ -616,7 +734,9 @@ export function SettingsPage() {
             </div>
           )}
         </section>
+        )}
 
+        {showGroups && (
         <section
           aria-label={t.settings.groupsTitle}
           className="flex flex-col gap-[14px] rounded-[12px] border border-white/[0.07] bg-[#1e293b] px-[20px] py-[18px]"
@@ -761,8 +881,9 @@ export function SettingsPage() {
             </div>
           )}
         </section>
+        )}
 
-        {activeProject && isOwner && (
+        {showDanger && (
           <section
             aria-label={t.settings.dangerTitle}
             className="flex flex-col gap-[12px] rounded-[12px] border border-[#ef4444]/30 bg-[#ef4444]/[0.06] px-[20px] py-[18px]"
@@ -818,6 +939,7 @@ export function SettingsPage() {
             </div>
           </section>
         )}
+        </div>
       </div>
     </AppShell>
   );

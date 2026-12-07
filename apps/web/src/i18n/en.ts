@@ -169,6 +169,8 @@ export const en: TranslationDictionary = {
     editingInSprint: 'Editing task in',
     submitCreate: 'Create task',
     submitSave: 'Save changes',
+    deleteTask: 'Delete task',
+    confirmDeleteTask: 'Confirm?',
     validation: {
       titleRequired: 'Task title is required',
       titleMin: 'Title must be at least 3 characters',
@@ -269,6 +271,16 @@ export const en: TranslationDictionary = {
   },
   settings: {
     title: 'Project Settings',
+    subtitle: 'Manage identity, members, roles, and groups for the active project.',
+    switchProjectLabel: 'Active project',
+    readOnlyNotice: 'Read-only mode: Admin role is required to modify settings.',
+    tabs: {
+      all: 'All',
+      general: 'General',
+      team: 'Team & Roles',
+      groups: 'Groups',
+      danger: 'Delete project',
+    },
     generalTitle: 'General Information',
     projectNameLabel: 'Project name',
     prefixLabel: 'ID Prefix',
@@ -282,7 +294,7 @@ export const en: TranslationDictionary = {
     removeMemberAria: 'Remove member',
     ownerTag: 'Owner',
     emptyMembers: 'No members in this project yet.',
-    dangerTitle: 'Danger Zone',
+    dangerTitle: 'Delete project',
     dangerDescription:
       'Deleting this project will permanently remove all its sprints, tasks, and comments.',
     deleteButton: 'Delete project',
