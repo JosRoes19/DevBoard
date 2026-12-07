@@ -169,6 +169,8 @@ export const es: TranslationDictionary = {
     editingInSprint: 'Editando tarea en',
     submitCreate: 'Crear tarea',
     submitSave: 'Guardar cambios',
+    deleteTask: 'Eliminar tarea',
+    confirmDeleteTask: '¿Confirmar?',
     validation: {
       titleRequired: 'El título de la tarea es obligatorio',
       titleMin: 'El título debe tener al menos 3 caracteres',
@@ -269,6 +271,16 @@ export const es: TranslationDictionary = {
   },
   settings: {
     title: 'Configuración del proyecto',
+    subtitle: 'Administra identidad, miembros, roles y grupos del proyecto activo.',
+    switchProjectLabel: 'Proyecto activo',
+    readOnlyNotice: 'Solo lectura: necesitas rol de Administrador para modificar la configuración.',
+    tabs: {
+      all: 'Todo',
+      general: 'General',
+      team: 'Equipo y roles',
+      groups: 'Grupos',
+      danger: 'Eliminar proyecto',
+    },
     generalTitle: 'Información general',
     projectNameLabel: 'Nombre del proyecto',
     prefixLabel: 'Prefijo de IDs',
@@ -282,7 +294,7 @@ export const es: TranslationDictionary = {
     removeMemberAria: 'Remover miembro',
     ownerTag: 'Propietario',
     emptyMembers: 'Aún no hay miembros en este proyecto.',
-    dangerTitle: 'Zona de peligro',
+    dangerTitle: 'Eliminar proyecto',
     dangerDescription:
       'Eliminar este proyecto borrará permanentemente sus sprints, tareas y comentarios.',
     deleteButton: 'Eliminar proyecto',

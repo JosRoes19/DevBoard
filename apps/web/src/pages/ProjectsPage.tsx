@@ -2,7 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
-import { ProjectCard, type ProjectSummary } from '@/components/molecules/ProjectCard';
+import {
+  ProjectCard,
+  type ProjectSettingsSection,
+  type ProjectSummary,
+} from '@/components/molecules/ProjectCard';
 import { CreateProjectModal } from '@/components/organisms/CreateProjectModal';
 import { AppShell } from '@/components/templates/AppShell';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -40,6 +44,14 @@ export function ProjectsPage() {
   const handleSelectProject = (project: ProjectSummary) => {
     selectProject(project.id);
     navigate('/board');
+  };
+
+  const handleOpenSettings = (
+    project: ProjectSummary,
+    section: ProjectSettingsSection,
+  ) => {
+    selectProject(project.id);
+    navigate(`/settings?tab=${section}`);
   };
 
   return (
@@ -81,6 +93,7 @@ export function ProjectsPage() {
                 project={project}
                 isActive={project.id === activeProjectId}
                 onSelect={handleSelectProject}
+                onOpenSettings={handleOpenSettings}
               />
             ))}
           </div>

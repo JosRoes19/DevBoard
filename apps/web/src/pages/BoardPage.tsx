@@ -33,8 +33,16 @@ export function BoardPage() {
   const { t } = useTranslation();
   const currentUser = useAuthStore((s) => s.user);
   const { activeProjectId, searchQuery } = useProjectsStore();
-  const { tasks, nextNumber, fetchTasks, createTask, updateTask, moveTask, reorderTask } =
-    useTasksStore();
+  const {
+    tasks,
+    nextNumber,
+    fetchTasks,
+    createTask,
+    updateTask,
+    deleteTask,
+    moveTask,
+    reorderTask,
+  } = useTasksStore();
 
   useEffect(() => {
     void fetchTasks(activeProjectId);
@@ -248,6 +256,7 @@ export function BoardPage() {
         initialTask={editingTask}
         defaultStatus={modalDefaultStatus}
         nextCode={`DEV-${nextNumber}`}
+        onDelete={deleteTask}
         onSubmit={(values) => {
           if (editingTask) {
             updateTask(editingTask.id, values);

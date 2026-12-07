@@ -167,6 +167,8 @@ export interface TranslationDictionary {
     editingInSprint: string;
     submitCreate: string;
     submitSave: string;
+    deleteTask: string;
+    confirmDeleteTask: string;
     validation: {
       titleRequired: string;
       titleMin: string;
@@ -267,6 +269,16 @@ export interface TranslationDictionary {
   };
   settings: {
     title: string;
+    subtitle: string;
+    switchProjectLabel: string;
+    readOnlyNotice: string;
+    tabs: {
+      all: string;
+      general: string;
+      team: string;
+      groups: string;
+      danger: string;
+    };
     generalTitle: string;
     projectNameLabel: string;
     prefixLabel: string;

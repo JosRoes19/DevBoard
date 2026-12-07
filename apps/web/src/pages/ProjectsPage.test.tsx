@@ -78,4 +78,17 @@ describe('ProjectsPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('ANL')).toBeInTheDocument();
   });
+
+  it('opens three-dots menu with settings sections on each project card', () => {
+    renderProjectsPage();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Configuración DevBoard Core' }),
+    );
+
+    expect(screen.getByRole('menuitem', { name: 'General' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Equipo y roles' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Grupos' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Eliminar proyecto' })).toBeInTheDocument();
+  });
 });

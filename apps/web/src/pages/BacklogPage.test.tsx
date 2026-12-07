@@ -54,4 +54,16 @@ describe('BacklogPage', () => {
     expect(screen.getByRole('region', { name: 'General Backlog' })).toBeInTheDocument();
     expect(screen.getByText('Description (Markdown)')).toBeInTheDocument();
   });
+
+  it('deletes a task after two-step confirmation from the detail panel', () => {
+    renderBacklogPage();
+
+    fireEvent.click(screen.getByText('Notificaciones en tiempo real con WebSockets'));
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar tarea' }));
+    fireEvent.click(screen.getByRole('button', { name: '¿Confirmar?' }));
+
+    expect(
+      screen.queryByText('Notificaciones en tiempo real con WebSockets'),
+    ).not.toBeInTheDocument();
+  });
 });
