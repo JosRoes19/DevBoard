@@ -183,6 +183,10 @@ export function AuthCard({
             name="email"
             type="email"
             autoComplete="email"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            enterKeyHint="next"
             placeholder={t.auth.emailPlaceholder}
             value={email}
             onChange={(e) => {
@@ -190,6 +194,7 @@ export function AuthCard({
               if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
             }}
             hasError={Boolean(fieldErrors.email)}
+            aria-describedby={fieldErrors.email ? 'auth-email-error' : undefined}
           />
         </FormField>
 

@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
 import { FormField } from '@/components/molecules/FormField';
+import { ModalDialog } from '@/components/molecules/ModalDialog';
 import { useTranslation } from '@/hooks/useTranslation';
 import { createSprintSchema } from '@/lib/schemas/sprint.schema';
 import type { CreateSprintPayload } from '@/store/sprints.store';
@@ -31,17 +32,6 @@ export function CreateSprintModal({
   const [endDate, setEndDate] = useState('');
   const [totalPoints, setTotalPoints] = useState('20');
   const [errors, setErrors] = useState<FieldErrors>({});
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
 
   const resetAndClose = () => {
     setName('');
@@ -89,17 +79,17 @@ export function CreateSprintModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="create-sprint-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-[16px] backdrop-blur-xs"
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={resetAndClose}
+      labelledBy="create-sprint-title"
+      className="max-w-[440px]"
     >
-      <div className="flex w-full max-w-[440px] flex-col gap-[18px] rounded-[14px] border border-[#334155] bg-[#1e293b] p-[24px] shadow-2xl">
+      <div className="flex flex-col gap-[18px] p-[24px]">
         <div className="flex items-center justify-between">
-          <h2 id="create-sprint-title" className="text-[18px] font-bold text-[#f8fafc]">
+          <h1 id="create-sprint-title" className="text-[18px] font-bold text-[#f8fafc]">
             {t.sprints.modalTitle}
-          </h2>
+          </h1>
           <button
             type="button"
             onClick={resetAndClose}
@@ -197,6 +187,6 @@ export function CreateSprintModal({
           </div>
         </form>
       </div>
-    </div>
+    </ModalDialog>
   );
 }

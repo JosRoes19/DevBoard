@@ -17,6 +17,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
           <button
             type="button"
             onClick={() => setVisible((prev) => !prev)}
+            aria-pressed={visible}
             aria-label={visible ? t.auth.hidePasswordAria : t.auth.showPasswordAria}
             className="text-[11px] font-medium text-[#64748b] transition-colors hover:text-[#94a3b8] focus-visible:text-[#f8fafc] focus-visible:outline-none cursor-pointer"
           >

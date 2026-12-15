@@ -21,6 +21,12 @@
 }
 
 @layer base {
+  :root {
+    color-scheme: dark;
+    accent-color: #6366f1;
+    scrollbar-color: #475569 #0f172a;
+  }
+
   html,
   body,
   #root {
@@ -29,13 +35,15 @@
     background-color: var(--color-bg-canvas);
     color: var(--color-text-primary);
   }
-}
 
-/* Prevent iOS Safari / mobile browsers from auto-zooming on input focus (< 16px) */
-@media (max-width: 767px) {
-  input,
-  textarea,
-  select {
-    font-size: 16px !important;
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background-color: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(4px);
   }
 }
