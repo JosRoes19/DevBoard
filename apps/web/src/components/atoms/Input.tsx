@@ -19,6 +19,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     >
       <input
         ref={ref}
+        aria-invalid={hasError ? 'true' : 'false'}
         className={cn(
           'w-full bg-transparent text-[13px] text-[#f8fafc] placeholder:text-[#64748b] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60',
           className,

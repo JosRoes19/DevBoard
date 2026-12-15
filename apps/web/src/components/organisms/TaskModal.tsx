@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Trash2, X } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
+import { ModalDialog } from '@/components/molecules/ModalDialog';
 import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/lib/cn';
 import { createTaskSchema, type TaskFormValues } from '@/lib/schemas/task.schema';
@@ -145,17 +146,6 @@ export function TaskModal({
     setTitleError(null);
   }, [isOpen, initialTask, defaultStatus]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const parsed = createTaskSchema(t).safeParse({
@@ -183,23 +173,23 @@ export function TaskModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="task-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-[16px] backdrop-blur-xs"
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      labelledBy="task-modal-title"
+      className="max-w-[620px] border-white/[0.07] shadow-[0px_20px_40px_0px_rgba(0,0,0,0.6)]"
     >
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="flex w-full max-w-[620px] flex-col gap-[16px] rounded-[14px] border border-white/[0.07] bg-[#1e293b] px-[24px] py-[22px] shadow-[0px_20px_40px_0px_rgba(0,0,0,0.6)]"
+        className="flex flex-col gap-[16px] px-[24px] py-[22px]"
       >
         <div className="flex items-center justify-between">
-          <h2 id="task-modal-title" className="text-[16px] font-bold text-[#f8fafc]">
+          <h1 id="task-modal-title" className="text-[16px] font-bold text-[#f8fafc]">
             {isEditing
               ? `${t.taskModal.editTitle} · ${initialTask?.code}`
               : `${t.taskModal.newTitle} · ${nextCode}`}
-          </h2>
+          </h1>
           <button
             type="button"
             onClick={onClose}
@@ -462,6 +452,6 @@ export function TaskModal({
           </div>
         </div>
       </form>
-    </div>
+    </ModalDialog>
   );
 }

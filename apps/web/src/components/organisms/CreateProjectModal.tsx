@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
 import { FormField } from '@/components/molecules/FormField';
+import { ModalDialog } from '@/components/molecules/ModalDialog';
 import { useTranslation } from '@/hooks/useTranslation';
 import { cn } from '@/lib/cn';
 import {
@@ -45,17 +46,6 @@ export function CreateProjectModal({
     { value: 'amber', label: t.projects.colors.amber, swatchClass: 'bg-[#f59e0b]' },
   ];
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
   const resetAndClose = () => {
     setName('');
     setKey('');
@@ -91,20 +81,20 @@ export function CreateProjectModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="create-project-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-[16px] backdrop-blur-xs"
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={resetAndClose}
+      labelledBy="create-project-title"
+      className="max-w-[440px]"
     >
-      <div className="flex w-full max-w-[440px] flex-col gap-[18px] rounded-[14px] border border-[#334155] bg-[#1e293b] p-[24px] shadow-2xl">
+      <div className="flex flex-col gap-[18px] p-[24px]">
         <div className="flex items-center justify-between">
-          <h2
+          <h1
             id="create-project-title"
             className="text-[18px] font-bold text-[#f8fafc]"
           >
             {t.projects.modalTitle}
-          </h2>
+          </h1>
           <button
             type="button"
             onClick={resetAndClose}
@@ -196,6 +186,6 @@ export function CreateProjectModal({
           </div>
         </form>
       </div>
-    </div>
+    </ModalDialog>
   );
 }

@@ -80,20 +80,26 @@ export function Topbar({
       </div>
 
       <div className="flex shrink-0 items-center gap-[8px] sm:gap-[12px]">
-        <label className="hidden h-[34px] w-[260px] items-center justify-between rounded-[8px] border border-[#334155] bg-[#1e293b] pl-[12px] pr-[10px] transition-colors focus-within:border-[#6366f1] md:flex">
-          <span className="flex flex-1 items-center gap-[8px]">
-            <Search className="size-[13px] shrink-0 text-[#94a3b8]" aria-hidden="true" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder={t.topbar.searchPlaceholder}
-              aria-label={t.topbar.searchAria}
-              className="w-full bg-transparent text-[12px] text-[#f8fafc] placeholder:text-[#94a3b8] focus:outline-none"
-            />
-          </span>
-          <kbd className="text-[11px] font-semibold text-[#64748b]">⌘K</kbd>
-        </label>
+        <div role="search" className="hidden md:block">
+          <label className="flex h-[34px] w-[260px] items-center justify-between rounded-[8px] border border-[#334155] bg-[#1e293b] pl-[12px] pr-[10px] transition-colors focus-within:border-[#6366f1]">
+            <span className="flex flex-1 items-center gap-[8px]">
+              <Search className="size-[13px] shrink-0 text-[#94a3b8]" aria-hidden="true" />
+              <input
+                type="search"
+                name="q"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={searchQuery}
+                onChange={(e) => onSearchChange(e.target.value)}
+                placeholder={t.topbar.searchPlaceholder}
+                aria-label={t.topbar.searchAria}
+                className="w-full bg-transparent text-[12px] text-[#f8fafc] placeholder:text-[#94a3b8] focus:outline-none"
+              />
+            </span>
+            <kbd className="text-[11px] font-semibold text-[#64748b]">⌘K</kbd>
+          </label>
+        </div>
 
         <LanguageSwitcher />
 

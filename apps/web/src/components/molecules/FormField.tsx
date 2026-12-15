@@ -27,7 +27,7 @@ export function FormField({
       </div>
       {children}
       {error && (
-        <p role="alert" className="text-[11px] font-medium text-[#ef4444]">
+        <p id={`${id}-error`} role="alert" className="text-[11px] font-medium text-[#ef4444]">
           {error}
         </p>
       )}
